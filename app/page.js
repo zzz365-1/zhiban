@@ -949,8 +949,39 @@ export default function Home() {
       prev.map((n) => {
         if (n.id !== targetId) return n;
         const list = ((n.analysis && n.analysis.items) || n.items || []).slice();
+        // 老数据（含示例通知）没有事项数组，工作台事件是从通知自己的截止日期摊出来的。
+        // 照摊平事件的字段造一条事项，字段与界面看到的一致，不自己换算时间。
+        if (list.length === 0 && event) {
+          const a = n.analysis || {};
+          list.push({
+            name: event.name || n.title || "",
+            kind: "task",
+            timeType: event.timeType || "deadline",
+            date: event.date
+              ? String(event.date.getMonth() + 1) + "月" + String(event.date.getDate()) + "日"
+              : "",
+            time: event.time || "",
+            location: event.location || a.location || "",
+            materials: Array.isArray(event.materials) ? event.materials : a.materials || [],
+            evidence: null,
+            status: { date: "ok", time: "ok" },
+          });
+        }
         if (!list[index]) return n;
-        list[index] = { ...list[index], progress: nextProgress };
+        const item = list[index];
+        const patch = { progress: nextProgress };
+        if (nextProgress === "已办理") {
+          patch.completedAt = new Date().toISOString();
+          patch.completedEvidence =
+            (item.evidence && item.evidence.quote) ||
+            item.quote ||
+            n.text ||
+            "";
+        } else {
+          patch.completedAt = null;
+          patch.completedEvidence = null;
+        }
+        list[index] = { ...item, ...patch };
         return { ...n, items: list, analysis: { ...n.analysis, items: list } };
       })
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { buildShareText } from "../lib/shareText";
+import { buildShareText, buildCompletionLog } from "../lib/shareText";
 
 /**
  * 优先用 navigator.clipboard.writeText。
@@ -42,12 +42,20 @@ async function copyToClipboard(text) {
 
 export default function ShareDialog({ notices, now, onClose }) {
   const [rangeDays, setRangeDays] = useState(3);
+  const [mode, setMode] = useState("remind");
   const [status, setStatus] = useState("idle");
   const [text, setText] = useState(() => buildShareText(notices, now, 3));
 
   function handleRangeChange(days) {
+    setMode("remind");
     setRangeDays(days);
     setText(buildShareText(notices, now, days));
+    setStatus("idle");
+  }
+
+  function handleCompletionLog() {
+    setMode("completion");
+    setText(buildCompletionLog(notices));
     setStatus("idle");
   }
 
@@ -84,7 +92,7 @@ export default function ShareDialog({ notices, now, onClose }) {
             type="button"
             onClick={() => handleRangeChange(3)}
             className={`rounded-md px-3 py-1.5 text-sm transition ${
-              rangeDays === 3
+              mode === "remind" && rangeDays === 3
                 ? "bg-blue-600 text-white"
                 : "border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
@@ -95,12 +103,23 @@ export default function ShareDialog({ notices, now, onClose }) {
             type="button"
             onClick={() => handleRangeChange(7)}
             className={`rounded-md px-3 py-1.5 text-sm transition ${
-              rangeDays === 7
+              mode === "remind" && rangeDays === 7
                 ? "bg-blue-600 text-white"
                 : "border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
             最近七天
+          </button>
+          <button
+            type="button"
+            onClick={handleCompletionLog}
+            className={`rounded-md px-3 py-1.5 text-sm transition ${
+              mode === "completion"
+                ? "bg-blue-600 text-white"
+                : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            办结核对清单
           </button>
         </div>
 

@@ -107,3 +107,40 @@ export function buildShareText(notices, nowTs, rangeDays) {
   lines.push("——由知办自动整理");
   return lines.join(LF);
 }
+
+/**
+ * 导出已办结事项清单，每条带通知标题、事项名、完成时间与依据原文。
+ * 纯函数，不发起网络请求，不读环境变量，供核对使用。
+ * 只导出带完成时间的事项，状态与证据不一致时不输出，避免假证据。
+ */
+export function buildCompletionLog(notices) {
+  const list = Array.isArray(notices) ? notices : [];
+  const rows = [];
+  for (const n of list) {
+    const items = (n.analysis && n.analysis.items) || n.items || [];
+    if (!Array.isArray(items)) continue;
+    for (const item of items) {
+      if (!item || item.progress !== "已办理" || !item.completedAt) continue;
+      const title = getNoticeTitle(n);
+      const name = item.name || "未命名事项";
+      let stamp = item.completedAt;
+      const d = new Date(item.completedAt);
+      if (!Number.isNaN(d.getTime())) {
+        stamp =
+          d.getFullYear() +
+          "-" +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(d.getDate()).padStart(2, "0") +
+          " " +
+          String(d.getHours()).padStart(2, "0") +
+          ":" +
+          String(d.getMinutes()).padStart(2, "0");
+      }
+      const evidence = item.completedEvidence || "原文依据未记录";
+      rows.push("- " + name + "｜" + title + "｜完成于 " + stamp + "｜依据：" + evidence);
+    }
+  }
+  if (rows.length === 0) return "【知办】暂无已办结事项";
+  return ["【知办】办结核对清单"].concat(rows).concat(["——由知办自动整理"]).join(LF);
+}
