@@ -64,7 +64,7 @@ export default function SideNav({
             知办
           </div>
           <div className="mt-0.5 text-[11px] leading-tight text-white/55">
-            把校园通知变成清晰行动
+            把校园事务变成能核对的办理路线
           </div>
         </div>
       </div>

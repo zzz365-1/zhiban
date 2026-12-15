@@ -34,9 +34,10 @@ const SUPP2 =
   "地点改为行政楼B201会议室，其余安排不变。";
 
 const NOW = 1762000000000;
+const BASE = new Date(2026, 10, 4, 12, 0);
 
 function items(progress0, progress1) {
-  const list = buildItems(ORIG);
+  const list = buildItems(ORIG, { baseDate: BASE });
   if (progress0) list[0].progress = progress0;
   if (progress1) list[1].progress = progress1;
   return list;
@@ -196,7 +197,7 @@ t("日历跟着改到新日期", () => {
   const m = matchPatchTarget(src, p);
   const out = applyPatch(src, p, m.indexes, NOW);
   const notice = { id: "n1", title: "助学金", analysis: { items: out.items } };
-  const evs = buildRouteEvents([notice]);
+  const evs = buildRouteEvents([notice], BASE);
   const d1 = evs.find((e) => e.name === "参加评审会");
   return d1.date.getMonth() + 1 + "月" + d1.date.getDate() + "日" + "|" + d1.location;
 }, "11月9日|行政楼B201会议室");
@@ -207,7 +208,7 @@ t("日历里申请表那天不动", () => {
   const m = matchPatchTarget(src, p);
   const out = applyPatch(src, p, m.indexes, NOW);
   const notice = { id: "n1", title: "助学金", analysis: { items: out.items } };
-  const evs = buildRouteEvents([notice]);
+  const evs = buildRouteEvents([notice], BASE);
   const d0 = evs.find((e) => e.name === "提交纸质申请表");
   return d0.date.getMonth() + 1 + "月" + d0.date.getDate() + "日" + "|" + d0.ts;
 }, "11月5日|" + new Date(2026, 10, 5, 17, 0).getTime());

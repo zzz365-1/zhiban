@@ -114,14 +114,14 @@ export default function WelcomeScreen() {
               className="zb-enter mt-5 text-[20px] font-medium text-[#64748B]"
               style={{ animationDelay: "160ms" }}
             >
-              把校园通知变成清晰行动
+              把校园事务变成能核对的办理路线
             </p>
 
             <p
               className="zb-enter mt-4 max-w-md text-[15px] leading-relaxed text-[#64748B]"
               style={{ animationDelay: "240ms" }}
             >
-              把群里、公众号、教务系统里散落的校园通知粘贴进来，自动理出截止日期、地点和要交的材料，变成一条一条能照着做的事。
+              把校园通知拆成一件件能核对的事，各有时间、地点和材料，同步到日历。后来发来的改期通知，对比着更新就行，不用从头再理一遍。
             </p>
 
             <div

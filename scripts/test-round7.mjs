@@ -28,7 +28,7 @@ import {
 } from "../app/lib/dedupe.js";
 import { buildScheduleAlerts } from "../app/lib/conflict.js";
 
-const OPTS = { publishedAt: "" };
+const OPTS = { publishedAt: "", baseDate: new Date(2026, 10, 4, 12, 0) };
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 
 const deadlineSrc = read("../app/lib/deadline.js");
@@ -91,7 +91,7 @@ const T_NEW = "关于图书馆闭馆的通知\n图书馆将于11月25日起闭�
 function makeNotice(id, text) {
   const a = extractNotice(text);
   const items = buildItems(text, OPTS);
-  const dd = buildDeadlineDate(a.deadline, a.time);
+  const dd = buildDeadlineDate(a.deadline, a.time, OPTS.baseDate);
   return {
     id,
     title: text.split("\n")[0],

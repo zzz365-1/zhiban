@@ -56,7 +56,7 @@ export default function NoticeInput({
             欢迎使用知办
           </h3>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-500">
-            知办可以从校园通知里自动提取截止日期、地点和要提交的材料，帮你把散落在群聊、公众号和教务系统里的通知整理成待办清单。
+            知办可以把一条校园通知拆成一件件能核对的办理路线，每件事有自己的时间、地点和材料，同步到日历，改期通知来了还能对比着更新。不用注册登录，数据只存本机。
           </p>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500">
             把一条通知的原文粘贴到下方输入框，点「解析」就能看到结果。也可以先载入几条示例看看效果。

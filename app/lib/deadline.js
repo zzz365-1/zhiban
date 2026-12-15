@@ -81,7 +81,7 @@ export function parseUserDateInput(input, baseDate = new Date()) {
  * 从解析结果生成 Date（容错，用于机器提取的文本）。
  * 手动修改请用 parseUserDateInput 先严格校验。
  */
-export function buildDeadlineDate(deadline, time) {
+export function buildDeadlineDate(deadline, time, baseDate = new Date()) {
   if (!deadline) return null;
 
   let year, month, day;
@@ -96,9 +96,8 @@ export function buildDeadlineDate(deadline, time) {
     if (!m) return null;
     month = parseInt(m[1], 10) - 1;
     day = parseInt(m[2], 10);
-    year = new Date().getFullYear();
-    const now = new Date();
-    if (month < now.getMonth() || (month === now.getMonth() && day < now.getDate())) {
+    year = baseDate.getFullYear();
+    if (month < baseDate.getMonth() || (month === baseDate.getMonth() && day < baseDate.getDate())) {
       year += 1;
     }
   }

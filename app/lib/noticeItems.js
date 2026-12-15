@@ -653,6 +653,7 @@ export function buildItems(rawText, options) {
   const text = rawText == null ? "" : String(rawText);
   const opts = options || {};
   const publishedAt = opts.publishedAt;
+  const baseDate = opts.baseDate instanceof Date ? opts.baseDate : new Date();
 
   if (!text.trim()) return [];
 
@@ -792,7 +793,7 @@ export function buildItems(rawText, options) {
     }
 
     if (item.date) {
-      const d = buildDeadlineDate(item.date, item.time);
+      const d = buildDeadlineDate(item.date, item.time, baseDate);
       if (!d && item.dateStatus === "ok") {
         item.status.date = "failed";
         item._issues.push("日期无法进入日历：" + item.date);
@@ -1211,7 +1212,7 @@ function buildWholeNoticeFallback(text, publishedAt, notice) {
 
 // ---------- 语义校验 ----------
 
-export function validateItems(items, text) {
+export function validateItems(items, text, baseDate = new Date()) {
   const arr = Array.isArray(items) ? items : [];
   const fullText = text == null ? "" : String(text);
 
@@ -1235,7 +1236,7 @@ export function validateItems(items, text) {
 
     // ---------- 2) 日期能否进日历 ----------
     if (item.date != null && item.date !== "") {
-      const d = buildDeadlineDate(item.date, item.time);
+      const d = buildDeadlineDate(item.date, item.time, baseDate);
       if (!d) {
         item.status.date = "failed";
         item._issues.push("日期无法进入日历：" + item.date);

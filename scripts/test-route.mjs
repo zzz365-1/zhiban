@@ -1,4 +1,6 @@
 import { buildItems } from "../app/lib/noticeItems.js";
+const BASE = new Date(2026, 10, 4, 12, 0);
+const OPTS = { baseDate: BASE };
 import { buildRouteEvents } from "../app/lib/routeEvents.js";
 import { getTodoItems } from "../app/lib/todo.js";
 
@@ -28,8 +30,8 @@ function notice(text, items) {
 }
 
 // 1 两个事项摊出两个事件
-const items1 = buildItems(CASE1);
-const ev1 = buildRouteEvents([notice(CASE1, items1)]);
+const items1 = buildItems(CASE1, OPTS);
+const ev1 = buildRouteEvents([notice(CASE1, items1)], BASE);
 check("两个事项摊成两个事件", ev1.length, 2);
 check(
   "第一个事件名称地点时间类型",
@@ -48,7 +50,7 @@ check("事件带事项序号", [ev1[0].itemIndex, ev1[1].itemIndex], [0, 1]);
 const doneItems = items1.map((it, i) =>
   i === 0 ? { ...it, progress: "已办理" } : it
 );
-const ev2 = buildRouteEvents([notice(CASE1, doneItems)]);
+const ev2 = buildRouteEvents([notice(CASE1, doneItems)], BASE);
 check("标完成后事件还在", ev2.length, 2);
 check("标完成后状态是已办理", ev2[0].progress, "已办理");
 check("另一个仍是待办理", ev2[1].progress, "待办理");
@@ -57,7 +59,7 @@ check("另一个仍是待办理", ev2[1].progress, "待办理");
 const movedItems = items1.map((it, i) =>
   i === 1 ? { ...it, date: "11月9日" } : it
 );
-const ev3 = buildRouteEvents([notice(CASE1, movedItems)]);
+const ev3 = buildRouteEvents([notice(CASE1, movedItems)], BASE);
 check(
   "改日期后第二个事件日期跟着变",
   new Date(ev3[1].ts).getDate(),
@@ -66,12 +68,12 @@ check(
 check("改日期不影响第一个", new Date(ev3[0].ts).getDate(), 5);
 
 // 4 日期算不出来不硬塞
-const ev4 = buildRouteEvents([notice(CASE4, buildItems(CASE4))]);
+const ev4 = buildRouteEvents([notice(CASE4, buildItems(CASE4, OPTS))], BASE);
 check("日期算不出来摊出零个", ev4.length, 0);
 
 // 5 老数据退回整条通知的截止时间
 const old = { id: "n2", title: "老通知", deadlineDate: new Date(2026, 10, 7, 9, 0).getTime() };
-const ev5 = buildRouteEvents([old]);
+const ev5 = buildRouteEvents([old], BASE);
 check("老数据摊出一个", ev5.length, 1);
 check("老数据标题用通知标题", ev5[0].name, "老通知");
 check("老数据材料是空数组", ev5[0].materials, []);
@@ -82,12 +84,12 @@ check("老数据状态是待办理", ev5[0].progress, "待办理");
 // 基准取 11月5日 中午，三天窗口正好能同时框住这两天，
 // 这样才验得到「两个事项都进待办」和「标完成的那个不进」。
 const nowTs = new Date(2026, 10, 5, 12, 0).getTime();
-const todo1 = getTodoItems(buildRouteEvents([notice(CASE1, items1)]), nowTs);
+const todo1 = getTodoItems(buildRouteEvents([notice(CASE1, items1)], BASE), nowTs);
 check("两天内两个事项都进待办", todo1.map((e) => e.name), [
   "提交纸质申请表",
   "参加评审会",
 ]);
-const todo2 = getTodoItems(buildRouteEvents([notice(CASE1, doneItems)]), nowTs);
+const todo2 = getTodoItems(buildRouteEvents([notice(CASE1, doneItems)], BASE), nowTs);
 check("标完成的不进待办", todo2.map((e) => e.name), ["参加评审会"]);
 const todo3 = getTodoItems(
   buildRouteEvents([
@@ -108,12 +110,12 @@ const twoCopies = {
 };
 check(
   "两份事项不一致时以分析结果那份为准",
-  buildRouteEvents([twoCopies]).map((e) => e.progress),
+  buildRouteEvents([twoCopies], BASE).map((e) => e.progress),
   ["已办理", "待办理"]
 );
 check(
   "只有外层事项时也能摊出来",
-  buildRouteEvents([{ id: "n4", title: "助学金", items: items1 }]).length,
+  buildRouteEvents([{ id: "n4", title: "助学金", items: items1 }], BASE).length,
   2
 );
 

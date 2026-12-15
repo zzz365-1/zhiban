@@ -18,7 +18,7 @@ import { buildDeadlineDate, hasExplicitTime, NO_TIME_NOTE } from "./deadline.js"
  *  - 已完成 / 无需办理 也要出现在日历里，带 progress。
  *  - 时间戳复用 buildDeadlineDate，存为数字。
  */
-export function buildRouteEvents(notices) {
+export function buildRouteEvents(notices, baseDate = new Date()) {
   const events = [];
 
   for (const n of notices) {
@@ -64,7 +64,7 @@ export function buildRouteEvents(notices) {
       if (item.status && item.status.date === "pending") return;
 
       const dateStr = item.date || "";
-      const ts = buildDeadlineDate(dateStr, item.time);
+      const ts = buildDeadlineDate(dateStr, item.time, baseDate);
       if (ts === null) return; // 算不出来，跳过，不硬塞
 
       const tsNum = ts.getTime();

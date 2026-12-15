@@ -54,12 +54,12 @@ const ROUTE_TEXT =
   "请有意参军的同学于11月25日17:00前将报名表和体检报告交到武装部办公室行政楼B105。\n" +
   "初检定于12月2日上午8点半在校医院三楼体检中心进行。";
 
-const items = buildItems(ROUTE_TEXT, { publishedAt: TODAY });
+const items = buildItems(ROUTE_TEXT, { publishedAt: TODAY, baseDate: TODAY });
 check("征兵通知拆出两个事项", items.length, 2);
 
 const events = buildRouteEvents([
   { id: "n1", title: "征兵通知", analysis: { items } },
-]);
+], TODAY);
 check("路线摊出两个事件", events.length, 2);
 
 const sortedTs = events.map((e) => e.ts);
