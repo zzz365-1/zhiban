@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import SideNav from "./components/SideNav";
 import AppHeader from "./components/AppHeader";
 import WorkspaceOverview, { itemKey } from "./components/WorkspaceOverview";
+import MetricsPanel from "./components/MetricsPanel";
 import NewNoticeDialog from "./components/NewNoticeDialog";
 import NoticeDetail from "./components/NoticeDetail";
 import NoticeList from "./components/NoticeList";
@@ -1082,6 +1083,9 @@ export default function Home() {
         <main className="min-h-0 flex-1 overflow-hidden">
           {view === "workbench" && (
             <div className="h-full overflow-y-auto">
+              <div className="px-4 pt-4">
+                <MetricsPanel />
+              </div>
               <WorkspaceOverview
                 now={now}
                 groups={{
