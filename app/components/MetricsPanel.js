@@ -24,10 +24,22 @@ const METRICS = [
     cmd: "npm run test:round7",
   },
   {
-    value: "21 / 48",
-    label: "独立语料全字段正确",
-    note: "48 条独立语料中所有字段全部正确的 21 条",
+    value: "22 / 48",
+    label: "评测语料全字段正确",
+    note: "24 条开发调试加 24 条独立评测，合计 22 条全对，其中独立组 6 / 24",
     cmd: "npm run eval",
+  },
+  {
+    value: "30 / 30",
+    label: "真实群通知跑通",
+    note: "30 条 OCR 通知均生成事项，属于修复后开发集回归，不等于全字段正确",
+    cmd: "D6 脱敏回归报告",
+  },
+  {
+    value: "118 / 160",
+    label: "真实样本五字段正确",
+    note: "合计准确率 73.8%，全字段含材料完全正确 6 / 30，原文不公开",
+    cmd: "D6 脱敏回归报告",
   },
 ];
 
@@ -38,7 +50,7 @@ export default function MetricsPanel() {
         <h2 className="whitespace-nowrap text-[15px] font-semibold text-[#0F172A]">赛事数据 · 可当场复现</h2>
         <span className="text-[11px] text-slate-400">本地规则路径，无需密钥</span>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {METRICS.map((m) => (
           <div key={m.label} className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
             <div className="whitespace-nowrap text-[19px] font-semibold tabular-nums text-[#2563EB]">{m.value}</div>

@@ -1591,6 +1591,9 @@ function collectMaterialCandidates(text) {
         let guard = 0;
         while (start > 0 && guard < 6) {
           if (MATERIAL_LEAD_STOP.has(text[start - 1])) break;
+          // 带上与带着是一个完整动作，不能把上或着单独吃进材料名。
+          const previousPair = text.slice(Math.max(0, start - 2), start);
+          if (previousPair === "带上" || previousPair === "带着") break;
           start--;
           guard++;
         }
@@ -1702,7 +1705,7 @@ function dedupeCandidates(candidates) {
 function extractCarryItems(text) {
   const results = [];
   const CARRY_RE = new RegExp(
-    "(?:携带|自备|需带|须带|请带|另带|带(?!领|来|队|头))[ ]*([^。；;" + LF + "]{2,200})",
+    "(?:携带|自备|需带|须带|请带|另带|带上|带着|带(?!领|来|队|头))[ ]*([^。；;" + LF + "]{2,200})",
     "g"
   );
   const SPLIT_RE = new RegExp(

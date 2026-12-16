@@ -189,8 +189,8 @@ const PLEASE_BY_RE = new RegExp("请[于在].{0,12}(前|之前|以前|内)");
 // 兜底直接跳过，整条零事项。但讲座本身就是一件要去参加的事。
 // 只认明确的事件名词，且必须同句还有时间或地点跟着，否则不造。
 const EVENT_NOUN_FALLBACK = [
-  "讲座", "报告会", "评审会", "开幕式", "典礼", "演出",
-  "培训", "会议", "比赛",
+  "讲座", "说明会", "报告会", "评审会", "开幕式", "典礼", "演出",
+  "培训", "会议", "比赛", "查寝", "升旗", "宣讲", "选举", "音乐节", "形策课",
 ];
 
 // 时间线索：几点、点整、时分、上下午、年月日、周几、另行通知.
@@ -273,13 +273,78 @@ function isNamedActionSentence(text) {
   return false;
 }
 
+const COLLOQUIAL_EVENT_RE = new RegExp("(开旗|升旗|搬寝室)");
+const COLLOQUIAL_SUBMIT_RE = new RegExp(
+  "(接龙|截图|告诉我|给我|送到|打送|" +
+  "(?:报告|手册|练习册|本儿|本|材料|照片|文件)[^。；;！？]{0,12}收|" +
+  "收[^。；;！？]{0,12}(?:报告|手册|练习册|本儿|本|材料|照片|文件)|" +
+  "带(?:上|着|好)?[^。；;！？]{0,16}(?:学生证|身份证|本儿|本|练习册|材料|照片))"
+);
+const COLLOQUIAL_SIMPLE_MATERIALS = ["学生证", "身份证", "积分截图", "文件"];
+
+function classifyColloquialSentence(text) {
+  const s = String(text || "");
+  if (!s || PURE_NOTICE_RE.test(s) || isNoticeHeading(s)) return null;
+  if (COLLOQUIAL_EVENT_RE.test(s)) return "event";
+  // 收到文件是回复或告知，不是提交指令；若同句另有给我等明确动作仍可识别。
+  const actionText = s.replace(/收到/g, "");
+  if (COLLOQUIAL_SUBMIT_RE.test(actionText)) return "submit";
+  return null;
+}
+
+function inferColloquialMaterial(text) {
+  const s = String(text || "");
+  for (const word of COLLOQUIAL_SIMPLE_MATERIALS) {
+    if (s.includes(word)) return word;
+  }
+  const clean = s.replace(/^@?所有人/, "");
+  const patterns = [
+    /收([0-9A-Za-z一-龥]{2,20}?(?:实验报告|报告|练习册|手册|截图|照片))/,
+    /带(?:上|着|好)?([0-9A-Za-z一-龥]{1,20}?(?:学生证|身份证|练习册|手册|照片|本儿|本))/,
+    /([0-9A-Za-z一-龥]{1,16}?(?:实验报告|报告|练习册|手册|照片|本儿|本))[^。；;！？]{0,16}收/,
+    /([0-9A-Za-z一-龥]{2,16}?)用的本儿/,
+    /([0-9A-Za-z一-龥]{1,12}?(?:报告|练习册|手册|本儿|本))[^。；;！？]{0,12}送到/,
+  ];
+  for (const pattern of patterns) {
+    const match = clean.match(pattern);
+    if (match) return match[1].replace(/^(?:一个|忘记|记得)/, "");
+  }
+  return null;
+}
+
+function buildColloquialName(text, kind, materials) {
+  const s = String(text || "");
+  if (kind === "event") {
+    if (s.includes("搬寝室")) return "准备搬寝室";
+    if (s.includes("升旗")) return "参加升旗";
+    if (s.includes("开旗")) return "参加开旗";
+    return "参加活动";
+  }
+  if (Array.isArray(materials) && materials.length > 0) return "提交" + materials[0];
+  if (s.includes("国家奖学金")) return "确认参评国家奖学金";
+  if (s.includes("接龙")) return "完成接龙";
+  if (s.includes("告诉我")) return "确认参评意向";
+  if (s.includes("送到") || s.includes("打送")) return "报送待确认材料";
+  return "提交待确认材料";
+}
+
+function isNoticeHeading(text) {
+  const s = String(text || "").trim().replace(new RegExp(SENTENCE_BREAK + "+$"), "");
+  return s.length <= 40 && /通知$/.test(s) && !/[请须必须务必]/.test(s);
+}
+
 function isActionSentence(text) {
   const s = text == null ? "" : String(text);
   if (!s) return false;
+  if (isNoticeHeading(s)) return false;
   if (POLITE_ACTION_RE.test(s)) return true;
   if (PLEASE_BY_RE.test(s)) return true;
   if (OBLIGATION_RE.test(s)) return true;
   if (isNamedActionSentence(s)) return true;
+  // 已经能分类为明确办事或活动的句子，即使没有日期也不能被吞掉。
+  // 这一入口只在正常路径零事项时触发，不会给既有事项另造重复项。
+  if (!PURE_NOTICE_RE.test(s) && classifySentence({ text: s })) return true;
+  if (classifyColloquialSentence(s)) return true;
   return false;
 }
 
@@ -304,8 +369,9 @@ const NAME_VERB_RE = new RegExp(
 
 // 活动名词白名单
 const EVENT_NOUNS = [
-  "评审会", "初赛", "复赛", "决赛", "比赛", "讲座", "报告会", "典礼",
-  "开幕式", "培训", "演练", "检查", "抽查", "验收", "答辩", "体检", "会议",
+  "评审会", "说明会", "初赛", "复赛", "决赛", "比赛", "讲座", "报告会", "典礼",
+  "开幕式", "培训", "演练", "检查", "抽查", "查寝", "升旗", "宣讲", "选举",
+  "音乐节", "验收", "答辩", "体检", "会议", "形策课",
 ];
 
 function pickEventNoun(text) {
@@ -709,7 +775,8 @@ export function buildItems(rawText, options) {
     timeRaw = timeRaw == null ? null : String(timeRaw).trim();
     endTimeRaw = endTimeRaw == null ? null : String(endTimeRaw).trim();
 
-    // ---- 一句里一个日期都抽不出来：不生成事项 ----
+    // 正常路径仍以能定位日期的句段为主。无日期行动交给零事项兜底，
+    // 避免标题句和正文句同时生成重复事项。
     if (!dateRaw) continue;
 
     // ---- 相对日期换算，无基准保留原文并待确认 ----
@@ -847,7 +914,16 @@ function buildFallbackItems(text, publishedAt, notice) {
     const timeRaw = local.time || local.eventTime || null;
     const endTimeRaw = local.eventEndTime || local.endTime || null;
     const locRaw = local.location || null;
-    const matsRaw = Array.isArray(local.materials) ? local.materials : [];
+    const colloquialKind = classifyColloquialSentence(sentence.text);
+    const inferredMaterial = colloquialKind === "submit"
+      ? inferColloquialMaterial(sentence.text)
+      : null;
+    const extractedMats = Array.isArray(local.materials) ? local.materials : [];
+    const matsRaw = inferredMaterial && extractedMats.length <= 1
+      ? [inferredMaterial]
+      : (extractedMats.length > 0
+        ? extractedMats
+        : (inferredMaterial ? [inferredMaterial] : []));
 
     const resolvedDate = dateRaw
       ? resolveDateDisplay(String(dateRaw).trim(), publishedAt)
@@ -864,17 +940,20 @@ function buildFallbackItems(text, publishedAt, notice) {
 
     // 第三类认定进来的句子，事件名词类不能按“手续”起名，
     // 否则 讲座 会被叫成“提交材料”，跟实际对不上。
-    const namedKind = hasAnyWord(sentence.text, EVENT_NOUN_FALLBACK) &&
+    const classifiedKind = classifySentence(sentence);
+    const namedKind = classifiedKind || colloquialKind || (hasAnyWord(sentence.text, EVENT_NOUN_FALLBACK) &&
       !hasAnyWord(sentence.text, SERVICE_VERB_FALLBACK)
       ? "event"
-      : "submit";
+      : "submit");
     const isSubmit = namedKind === "submit";
-    const name = buildName(
-      isSubmit,
-      materials.map((m) => m.name),
-      sentence.text,
-      namedKind
-    );
+    const name = colloquialKind
+      ? buildColloquialName(sentence.text, colloquialKind, materials.map((m) => m.name))
+      : buildName(
+        isSubmit,
+        materials.map((m) => m.name),
+        sentence.text,
+        namedKind
+      );
     const evidence = buildItemEvidence(text, sentence, {
       date: resolvedDate.dateStatus === "ok" ? resolvedDate.date : null,
       dateText: dateRaw == null ? null : String(dateRaw).trim(),
