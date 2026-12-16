@@ -32,6 +32,7 @@
     "test:detail-status": "node scripts/test-detail-status.mjs",
     "test:real-data-eval": "node scripts/test-real-data-eval.mjs",
     "test:colloquial": "node scripts/test-colloquial.mjs",
+    "test:accuracy": "node scripts/test-accuracy.mjs",
     "test:title": "node scripts/test-title.mjs",
     "test:batch": "node scripts/test-batch.mjs",
     "test:audience-materials": "node scripts/test-audience-materials.mjs",

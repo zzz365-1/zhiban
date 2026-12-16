@@ -278,7 +278,7 @@ export function buildPublicReport(results, metadata = {}) {
       "| 全字段正确通知 | " + baseline.fullOk + "/" + baseline.cases + "（" + baseline.fullRate + "%） | " + total.fullOk + "/" + total.cases + "（" + total.fullRate + "%） |",
       "| 材料漏抽 / 误抽 | " + baseline.materialMissing + " / " + baseline.materialExtra + " 件 | " + total.materialMissing + " / " + total.materialExtra + " 件 |",
       "",
-      "> 基线与修复后使用相同样本和人工预期。修复后属于开发集回归，不是独立盲测。材料误抽由 " + baseline.materialExtra + " 件增至 " + total.materialExtra + " 件，不能只看跑通率。",
+      "> 基线与修复后使用相同样本和人工预期。修复后属于开发集回归，不是独立盲测。材料漏抽和误抽需同时观察，不能只看跑通率。",
       "",
       "## 四、匿名样本明细"
     );

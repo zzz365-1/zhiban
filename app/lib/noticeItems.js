@@ -3,7 +3,7 @@
 // 原则：拿不准就留空并标原因，绝不猜。
 
 import { extractNotice } from "./extractNotice.js";
-import { buildItemEvidence } from "./evidence.js";
+import { buildItemEvidence, normalizeTimePhrase } from "./evidence.js";
 import {
   normalizeChineseDate,
   resolveRelativeDate,
@@ -280,7 +280,51 @@ const COLLOQUIAL_SUBMIT_RE = new RegExp(
   "收[^。；;！？]{0,12}(?:报告|手册|练习册|本儿|本|材料|照片|文件)|" +
   "带(?:上|着|好)?[^。；;！？]{0,16}(?:学生证|身份证|本儿|本|练习册|材料|照片))"
 );
-const COLLOQUIAL_SIMPLE_MATERIALS = ["学生证", "身份证", "积分截图", "文件"];
+const COLLOQUIAL_SIMPLE_MATERIALS = ["学生证", "身份证", "积分截图"];
+
+const MATERIAL_NAME_SUFFIX = new RegExp(
+  "(?:学生证|身份证|选民证|积分截图|实验报告|报告|练习册|手册|材料|照片|文件|在线表格|表格|登记表|报名表|申请表|表|单|册|本儿|本|笔|证书|证明|截图|复印件|简历|告知书|同意书|椅垫)$"
+);
+const MATERIAL_CONTEXT_BAD = new RegExp(
+  "(?:明天|今天|昨天|上课前|截止|的同学|可积极|要参加|请大家|命名为|抓紧|及时转发|告诉我|给我|同学.*完成|收$)"
+);
+
+function cleanMaterialCandidate(value) {
+  let name = String(value == null ? "" : value).trim();
+  name = name.replace(/^@?所有人/, "");
+  name = name.replace(/^.*(?:没交|未交)/, "");
+  name = name.replace(/^(?:一个|忘记|记得|请|要|需)/, "");
+  return name.trim();
+}
+
+function plausibleMaterial(value) {
+  const name = cleanMaterialCandidate(value);
+  if (!name || name.length > 20) return null;
+  if (!MATERIAL_NAME_SUFFIX.test(name)) return null;
+  if (MATERIAL_CONTEXT_BAD.test(name)) return null;
+  return name;
+}
+
+function sanitizeMaterialList(values) {
+  const out = [];
+  const list = Array.isArray(values) ? values : [];
+  for (const value of list) {
+    const raw = typeof value === "string" ? value : value?.name;
+    const name = plausibleMaterial(raw);
+    if (name && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
+function filterActionOnlyMaterials(values) {
+  const list = Array.isArray(values) ? values : [];
+  return list.filter((value) => {
+    const name = String(typeof value === "string" ? value : value?.name || "").trim();
+    if (!name) return false;
+    if (MATERIAL_CONTEXT_BAD.test(name)) return false;
+    return !/^(?:注册|报名|参加|领取|填写|完成|确认|截止)$/.test(name);
+  });
+}
 
 function classifyColloquialSentence(text) {
   const s = String(text || "");
@@ -294,21 +338,28 @@ function classifyColloquialSentence(text) {
 
 function inferColloquialMaterial(text) {
   const s = String(text || "");
-  for (const word of COLLOQUIAL_SIMPLE_MATERIALS) {
-    if (s.includes(word)) return word;
-  }
   const clean = s.replace(/^@?所有人/, "");
   const patterns = [
+    /带(?:上|着|好)?([0-9A-Za-z一-龥]{0,20}?(?:学生证|身份证|练习册|手册|照片|本儿|本))/,
+    /填(?:写)?([0-9A-Za-z一-龥]{1,16}?(?:在线表格|表格|登记表|报名表|申请表))/,
+    /([0-9A-Za-z一-龥]{1,20}?(?:实验报告|报告|练习册|手册|照片|本儿|本))(?=没交|未交|抓紧交)/,
     /收([0-9A-Za-z一-龥]{2,20}?(?:实验报告|报告|练习册|手册|截图|照片))/,
-    /带(?:上|着|好)?([0-9A-Za-z一-龥]{1,20}?(?:学生证|身份证|练习册|手册|照片|本儿|本))/,
     /([0-9A-Za-z一-龥]{1,16}?(?:实验报告|报告|练习册|手册|照片|本儿|本))[^。；;！？]{0,16}收/,
     /([0-9A-Za-z一-龥]{2,16}?)用的本儿/,
     /([0-9A-Za-z一-龥]{1,12}?(?:报告|练习册|手册|本儿|本))[^。；;！？]{0,12}送到/,
   ];
   for (const pattern of patterns) {
     const match = clean.match(pattern);
-    if (match) return match[1].replace(/^(?:一个|忘记|记得)/, "");
+    const raw = match && pattern.source.includes("用的本儿")
+      ? match[1] + "本儿"
+      : match?.[1];
+    const name = match ? plausibleMaterial(raw) : null;
+    if (name) return name;
   }
+  for (const word of COLLOQUIAL_SIMPLE_MATERIALS) {
+    if (s.includes(word)) return word;
+  }
+  if (/(?:^|[^夹])文件(?:这样|发给|给我|$)/.test(clean)) return "文件";
   return null;
 }
 
@@ -577,7 +628,13 @@ function deriveActionName(sentenceText) {
   if (!hasActionWord(name)) return null;
   // 只剩一两个字太泛（如“办理”），按判断不出处理，交给调用方给待确认名字
   const bare = name.replace(new RegExp("[" + SPACE_CLASS + "]+", "g"), "");
-  if (bare.length <= 2) return null;
+  if (bare.length <= 2) {
+    // 动词后置的“项目内容填写”等说法要保留完整动宾关系。
+    if (/(?:项目内容|个人信息|报名信息|材料|资料|记录)(?:填写|登记|提交)$/.test(candidate)) {
+      return candidate;
+    }
+    return null;
+  }
   return name;
 }
 function buildName(isSubmit, materials, sentenceText, kind) {
@@ -634,6 +691,47 @@ function locationHasActionWord(loc) {
   return containsAny(String(loc), LOCATION_BAD_WORDS);
 }
 
+function cleanFallbackLocation(value) {
+  if (!value) return null;
+  const location = String(value).replace(/@(?:所有人|全体成员).*$/, "").trim();
+  if (!location) return null;
+  if (/(?:告诉我|找我|干过|搬寝室)/.test(location)) return null;
+  return location;
+}
+
+function inferFallbackLocation(text, extracted) {
+  const existing = cleanFallbackLocation(extracted);
+  if (existing) return existing;
+  const s = String(text || "");
+  const classroom = s.match(/教室[：: ]?([A-Za-z0-9][A-Za-z0-9-]{1,9})/);
+  if (classroom) return classroom[1];
+  const room = s.match(
+    /(?:送到|交到|交至|送至)[ ]*((?:[一二三四五六七八九十0-9]+教|教学楼|实验楼)[-A-Za-z0-9]*[0-9]{2,4}|[A-Za-z]?[0-9]{3,4})/
+  );
+  if (room) return room[1];
+  const hall = s.match(/([一-龥]{2,8}(?:礼堂|报告厅))/);
+  if (hall) return hall[1];
+  if (s.includes("寝室") && /(?:查寝|寝室卫生|收拾好寝室)/.test(s)) return "寝室";
+  return null;
+}
+
+function inferExplicitFallbackDate(text) {
+  const s = String(text || "");
+  const parenthesized = s.match(/[（(]([0-9]{1,2}月[0-9]{1,2}[日号]?)[）)]/);
+  if (parenthesized) return parenthesized[1];
+  const weekdays = s.match(
+    /(?:下下周|下星期|下周|本周|这星期|这周|星期|周)[一二三四五六日天]/g
+  );
+  return weekdays && weekdays.length === 1 ? weekdays[0] : null;
+}
+
+function explicitStartTime(text) {
+  const match = String(text || "").match(
+    /((?:上午|下午|中午|晚上|凌晨|早上|早晨|傍晚|晚|早)?[0-9一二三四五六七八九十两]{1,2}(?:点(?:[0-9一二三四五六七八九十两]{1,2})?|:[0-9]{2}))[ ]*开始/
+  );
+  return match ? normalizeTimePhrase(match[1]) : null;
+}
+
 // ---------- 相对日期判定 ----------
 
 function isRelativeDateText(t) {
@@ -648,6 +746,8 @@ function isRelativeDateText(t) {
     "本月", "下月",
   ];
   if (containsAny(s, relWords)) return true;
+  if (new RegExp("(?:周|星期)[一二三四五六日天]$").test(s)) return true;
+  if (new RegExp("^[0-9]{1,2}[日号]$").test(s)) return true;
   if (new RegExp("^[0-9一二三四五六七八九十两]+(天|日|周|个星期|个月|年)(内|后|之内|之后|以后)").test(s)) {
     return true;
   }
@@ -768,12 +868,20 @@ export function buildItems(rawText, options) {
       : (local.eventEndTime || local.endTime);
     // ---- 地点 / 材料 / 面向对象 都取本句的 ----
     const locRaw = local.location || null;
-    const matsRaw =
-      isSubmit && Array.isArray(local.materials) ? local.materials : [];
+    const extractedMaterials = Array.isArray(local.materials) ? local.materials : [];
+    const inferredMaterial = isSubmit && extractedMaterials.length <= 1
+      ? inferColloquialMaterial(sentence.text)
+      : null;
+    const matsRaw = !isSubmit
+      ? []
+      : (inferredMaterial
+        ? [inferredMaterial]
+        : filterActionOnlyMaterials(extractedMaterials));
 
     dateRaw = dateRaw == null ? null : String(dateRaw).trim();
     timeRaw = timeRaw == null ? null : String(timeRaw).trim();
     endTimeRaw = endTimeRaw == null ? null : String(endTimeRaw).trim();
+    if (!isSubmit) timeRaw = explicitStartTime(sentence.text) || timeRaw;
 
     // 正常路径仍以能定位日期的句段为主。无日期行动交给零事项兜底，
     // 避免标题句和正文句同时生成重复事项。
@@ -880,13 +988,11 @@ export function buildItems(rawText, options) {
     seq++;
   }
 
-  // 兜底：整条通知一个事项都没拆出来，但原文里有明显要办事的说法。
-  // 原来能正常分类的通知完全走原路径，这里一个字都碰不到。
-  if (items.length === 0) {
-    return buildFallbackItems(text, publishedAt, notice);
-  }
-
-  return items;
+  const built = items.length === 0
+    ? buildFallbackItems(text, publishedAt, notice)
+    : items;
+  const supplemented = appendMissingNumberedActions(built, text, publishedAt, notice);
+  return mergeEventCarryItems(supplemented, text);
 }
 
 // 整条通知零事项时的兜底生成。
@@ -910,28 +1016,26 @@ function buildFallbackItems(text, publishedAt, notice) {
     }
     if (!local) local = {};
 
-    const dateRaw = local.deadline || local.eventDate || null;
+    let dateRaw = local.deadline || local.eventDate || null;
+    if (!dateRaw) dateRaw = inferExplicitFallbackDate(sentence.text);
     const timeRaw = local.time || local.eventTime || null;
     const endTimeRaw = local.eventEndTime || local.endTime || null;
     const locRaw = local.location || null;
     const colloquialKind = classifyColloquialSentence(sentence.text);
-    const inferredMaterial = colloquialKind === "submit"
-      ? inferColloquialMaterial(sentence.text)
-      : null;
-    const extractedMats = Array.isArray(local.materials) ? local.materials : [];
-    const matsRaw = inferredMaterial && extractedMats.length <= 1
+    const inferredMaterial = inferColloquialMaterial(sentence.text);
+    const extractedMats = sanitizeMaterialList(local.materials);
+    const formalCarryList = extractedMats.length > 1 && /(?:携带|自备|需带|须带)/.test(sentence.text);
+    const matsRaw = inferredMaterial && !formalCarryList
       ? [inferredMaterial]
-      : (extractedMats.length > 0
-        ? extractedMats
-        : (inferredMaterial ? [inferredMaterial] : []));
+      : extractedMats;
 
     const resolvedDate = dateRaw
       ? resolveDateDisplay(String(dateRaw).trim(), publishedAt)
       : { date: null, dateStatus: "not_mentioned" };
 
-    const time = timeRaw == null ? null : String(timeRaw).trim() || null;
+    let time = timeRaw == null ? null : String(timeRaw).trim() || null;
     const endTime = endTimeRaw == null ? null : String(endTimeRaw).trim() || null;
-    const location = locRaw || null;
+    const location = inferFallbackLocation(sentence.text, locRaw);
     const materials = normalizeMaterials(matsRaw);
 
     let audience = null;
@@ -946,6 +1050,7 @@ function buildFallbackItems(text, publishedAt, notice) {
       ? "event"
       : "submit");
     const isSubmit = namedKind === "submit";
+    if (!isSubmit) time = explicitStartTime(sentence.text) || time;
     const name = colloquialKind
       ? buildColloquialName(sentence.text, colloquialKind, materials.map((m) => m.name))
       : buildName(
@@ -1026,6 +1131,102 @@ function buildFallbackItems(text, publishedAt, notice) {
   }
 
   return items;
+}
+
+function reindexBuiltItems(items) {
+  return items.map((item, index) => ({
+    ...item,
+    key: buildKey(item.name, item.date, item.time, index),
+    seq: index,
+  }));
+}
+
+// 正常路径会跳过没有日期的句子。编号列表中的独立前置行动不能因此被吞掉，
+// 但已经被现有事项原文覆盖的句子不能重复添加。
+function appendMissingNumberedActions(items, text, publishedAt, notice) {
+  if (!Array.isArray(items) || items.length === 0) return items || [];
+  const out = [...items];
+  for (const sentence of splitSentences(text)) {
+    if (!/^[0-9]+[.、]/.test(sentence.text)) continue;
+    const covered = out.some((item) => {
+      const quote = item?.evidence?.quote || "";
+      return quote && (quote.includes(sentence.text) || sentence.text.includes(quote));
+    });
+    if (covered || !isActionSentence(sentence.text)) continue;
+    const extra = buildFallbackItems(sentence.text, publishedAt, notice);
+    for (const candidate of extra) {
+      const duplicate = out.some((item) =>
+        item.name === candidate.name &&
+        (item.date || null) === (candidate.date || null) &&
+        (item.time || null) === (candidate.time || null)
+      );
+      if (!duplicate) out.push({ ...candidate, _numberedFallback: true });
+    }
+  }
+  return reindexBuiltItems(out);
+}
+
+const CARRY_SENTENCE_RE = new RegExp(
+  "(?:携带|自备|需带|须带|请带|另带|带上|带着|带(?!领|来|队|头))"
+);
+
+// 携带物品是活动准备要求，不是另一件提交手续。只在一个明确活动、
+// 且物品来自真实携带句时合并；多个活动或普通提交材料不做跨事项猜测。
+function mergeEventCarryItems(items, text) {
+  const list = Array.isArray(items) ? items : [];
+  const events = list.filter((item) => item?.kind === "event");
+  if (events.length !== 1) return list;
+  const event = events[0];
+  const carryMaterials = [];
+  for (const sentence of splitSentences(text)) {
+    if (!CARRY_SENTENCE_RE.test(sentence.text)) continue;
+    let local = null;
+    try {
+      local = extractNotice(sentence.text);
+    } catch (error) {
+      local = null;
+    }
+    for (const name of sanitizeMaterialList(local?.materials)) {
+      if (!carryMaterials.includes(name)) carryMaterials.push(name);
+    }
+  }
+  const removable = list.filter((item) => {
+    const quote = item?.evidence?.quote || "";
+    return item !== event &&
+      item?._fallback === true &&
+      item?.kind === "submit" &&
+      !item?.date && !item?.time && !item?.location &&
+      CARRY_SENTENCE_RE.test(quote);
+  });
+  if (carryMaterials.length === 0 && removable.length === 0) return list;
+
+  const existing = normalizeMaterials(event.materials).map((material) => material.name);
+  const combined = normalizeMaterials([...existing, ...carryMaterials]);
+  const evidence = combined.length > 0
+    ? buildItemEvidence(text, { text: text, start: 0 }, {
+      date: event.dateStatus === "ok" ? event.date : null,
+      dateText: event.dateText || null,
+      time: event.time || null,
+      location: event.location || null,
+      materials: combined.map((material) => material.name),
+    })
+    : event.evidence;
+  const merged = {
+    ...event,
+    materials: combined,
+    status: {
+      ...event.status,
+      materials: combined.length > 0 ? "ok" : event.status?.materials,
+    },
+    evidence: evidence || event.evidence,
+    _eventMaterialsMerged: combined.length > 0 || event._eventMaterialsMerged === true,
+  };
+  return reindexBuiltItems(
+    list
+      .filter((item) => item !== event && !removable.includes(item))
+      .concat(merged)
+      .sort((a, b) => (a.seq || 0) - (b.seq || 0))
+  );
 }
 
 // ---------- 改期兜底 ----------

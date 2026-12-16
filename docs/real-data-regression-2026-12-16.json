@@ -1,50 +1,50 @@
 {
   "schema": "zhiban-real-data-public-summary-v1",
-  "generatedAt": "2026-12-16T04:18:40.780Z",
+  "generatedAt": "2026-12-16T09:02:58.364Z",
   "iterations": 20,
   "total": {
     "cases": 30,
     "runOk": 30,
     "runRate": 100,
     "crashed": 0,
-    "countOk": 26,
-    "countRate": 86.7,
-    "fullOk": 6,
-    "fullRate": 20,
-    "fieldOk": 118,
+    "countOk": 28,
+    "countRate": 93.3,
+    "fullOk": 21,
+    "fullRate": 70,
+    "fieldOk": 141,
     "fieldTotal": 160,
-    "fieldAccuracy": 73.8,
+    "fieldAccuracy": 88.1,
     "fields": {
       "name": {
-        "ok": 27,
+        "ok": 30,
         "total": 32,
-        "accuracy": 84.4
+        "accuracy": 93.8
       },
       "timeType": {
-        "ok": 29,
+        "ok": 30,
         "total": 32,
-        "accuracy": 90.6
+        "accuracy": 93.8
       },
       "date": {
-        "ok": 17,
+        "ok": 23,
         "total": 32,
-        "accuracy": 53.1
+        "accuracy": 71.9
       },
       "time": {
-        "ok": 25,
+        "ok": 28,
         "total": 32,
-        "accuracy": 78.1
+        "accuracy": 87.5
       },
       "location": {
-        "ok": 20,
+        "ok": 30,
         "total": 32,
-        "accuracy": 62.5
+        "accuracy": 93.8
       }
     },
-    "materialMissing": 7,
-    "materialExtra": 8,
-    "durationMs": 2.989,
-    "meanDurationMs": 0.1
+    "materialMissing": 0,
+    "materialExtra": 0,
+    "durationMs": 7.629,
+    "meanDurationMs": 0.254
   },
   "categories": {
     "活动通知": {
@@ -52,13 +52,13 @@
       "runOk": 8,
       "runRate": 100,
       "crashed": 0,
-      "countOk": 7,
-      "countRate": 87.5,
-      "fullOk": 2,
-      "fullRate": 25,
-      "fieldOk": 33,
+      "countOk": 8,
+      "countRate": 100,
+      "fullOk": 4,
+      "fullRate": 50,
+      "fieldOk": 36,
       "fieldTotal": 40,
-      "fieldAccuracy": 82.5,
+      "fieldAccuracy": 90,
       "fields": {
         "name": {
           "ok": 8,
@@ -71,25 +71,25 @@
           "accuracy": 100
         },
         "date": {
-          "ok": 4,
+          "ok": 5,
           "total": 8,
-          "accuracy": 50
+          "accuracy": 62.5
         },
         "time": {
-          "ok": 6,
-          "total": 8,
-          "accuracy": 75
-        },
-        "location": {
           "ok": 7,
           "total": 8,
           "accuracy": 87.5
+        },
+        "location": {
+          "ok": 8,
+          "total": 8,
+          "accuracy": 100
         }
       },
-      "materialMissing": 5,
-      "materialExtra": 1,
-      "durationMs": 1.116,
-      "meanDurationMs": 0.139
+      "materialMissing": 0,
+      "materialExtra": 0,
+      "durationMs": 2.909,
+      "meanDurationMs": 0.364
     },
     "接龙通知": {
       "cases": 1,
@@ -132,8 +132,8 @@
       },
       "materialMissing": 0,
       "materialExtra": 0,
-      "durationMs": 0.068,
-      "meanDurationMs": 0.068
+      "durationMs": 0.177,
+      "meanDurationMs": 0.177
     },
     "材料截止": {
       "cases": 12,
@@ -142,16 +142,16 @@
       "crashed": 0,
       "countOk": 11,
       "countRate": 91.7,
-      "fullOk": 2,
-      "fullRate": 16.7,
-      "fieldOk": 46,
+      "fullOk": 9,
+      "fullRate": 75,
+      "fieldOk": 52,
       "fieldTotal": 60,
-      "fieldAccuracy": 76.7,
+      "fieldAccuracy": 86.7,
       "fields": {
         "name": {
-          "ok": 9,
+          "ok": 11,
           "total": 12,
-          "accuracy": 75
+          "accuracy": 91.7
         },
         "timeType": {
           "ok": 11,
@@ -159,9 +159,9 @@
           "accuracy": 91.7
         },
         "date": {
-          "ok": 7,
+          "ok": 9,
           "total": 12,
-          "accuracy": 58.3
+          "accuracy": 75
         },
         "time": {
           "ok": 10,
@@ -169,15 +169,15 @@
           "accuracy": 83.3
         },
         "location": {
-          "ok": 9,
+          "ok": 11,
           "total": 12,
-          "accuracy": 75
+          "accuracy": 91.7
         }
       },
-      "materialMissing": 2,
-      "materialExtra": 5,
-      "durationMs": 1.063,
-      "meanDurationMs": 0.089
+      "materialMissing": 0,
+      "materialExtra": 0,
+      "durationMs": 2.633,
+      "meanDurationMs": 0.219
     },
     "检查通知": {
       "cases": 3,
@@ -186,11 +186,11 @@
       "crashed": 0,
       "countOk": 2,
       "countRate": 66.7,
-      "fullOk": 0,
-      "fullRate": 0,
-      "fieldOk": 10,
+      "fullOk": 1,
+      "fullRate": 33.3,
+      "fieldOk": 13,
       "fieldTotal": 20,
-      "fieldAccuracy": 50,
+      "fieldAccuracy": 65,
       "fields": {
         "name": {
           "ok": 3,
@@ -213,15 +213,15 @@
           "accuracy": 75
         },
         "location": {
-          "ok": 0,
+          "ok": 3,
           "total": 4,
-          "accuracy": 0
+          "accuracy": 75
         }
       },
       "materialMissing": 0,
       "materialExtra": 0,
-      "durationMs": 0.204,
-      "meanDurationMs": 0.068
+      "durationMs": 0.539,
+      "meanDurationMs": 0.18
     },
     "招募通知": {
       "cases": 1,
@@ -230,8 +230,8 @@
       "crashed": 0,
       "countOk": 1,
       "countRate": 100,
-      "fullOk": 0,
-      "fullRate": 0,
+      "fullOk": 1,
+      "fullRate": 100,
       "fieldOk": 5,
       "fieldTotal": 5,
       "fieldAccuracy": 100,
@@ -263,9 +263,9 @@
         }
       },
       "materialMissing": 0,
-      "materialExtra": 1,
-      "durationMs": 0.18,
-      "meanDurationMs": 0.18
+      "materialExtra": 0,
+      "durationMs": 0.278,
+      "meanDurationMs": 0.278
     },
     "课程调整": {
       "cases": 1,
@@ -274,11 +274,11 @@
       "crashed": 0,
       "countOk": 1,
       "countRate": 100,
-      "fullOk": 0,
-      "fullRate": 0,
-      "fieldOk": 3,
+      "fullOk": 1,
+      "fullRate": 100,
+      "fieldOk": 5,
       "fieldTotal": 5,
-      "fieldAccuracy": 60,
+      "fieldAccuracy": 100,
       "fields": {
         "name": {
           "ok": 1,
@@ -291,9 +291,9 @@
           "accuracy": 100
         },
         "date": {
-          "ok": 0,
+          "ok": 1,
           "total": 1,
-          "accuracy": 0
+          "accuracy": 100
         },
         "time": {
           "ok": 1,
@@ -301,59 +301,59 @@
           "accuracy": 100
         },
         "location": {
-          "ok": 0,
+          "ok": 1,
           "total": 1,
-          "accuracy": 0
+          "accuracy": 100
         }
       },
       "materialMissing": 0,
       "materialExtra": 0,
-      "durationMs": 0.058,
-      "meanDurationMs": 0.058
+      "durationMs": 0.172,
+      "meanDurationMs": 0.172
     },
     "多事项通知": {
       "cases": 1,
       "runOk": 1,
       "runRate": 100,
       "crashed": 0,
-      "countOk": 0,
-      "countRate": 0,
-      "fullOk": 0,
-      "fullRate": 0,
-      "fieldOk": 3,
+      "countOk": 1,
+      "countRate": 100,
+      "fullOk": 1,
+      "fullRate": 100,
+      "fieldOk": 10,
       "fieldTotal": 10,
-      "fieldAccuracy": 30,
+      "fieldAccuracy": 100,
       "fields": {
         "name": {
-          "ok": 1,
+          "ok": 2,
           "total": 2,
-          "accuracy": 50
+          "accuracy": 100
         },
         "timeType": {
-          "ok": 1,
+          "ok": 2,
           "total": 2,
-          "accuracy": 50
+          "accuracy": 100
         },
         "date": {
-          "ok": 0,
+          "ok": 2,
           "total": 2,
-          "accuracy": 0
+          "accuracy": 100
         },
         "time": {
-          "ok": 0,
+          "ok": 2,
           "total": 2,
-          "accuracy": 0
+          "accuracy": 100
         },
         "location": {
-          "ok": 1,
+          "ok": 2,
           "total": 2,
-          "accuracy": 50
+          "accuracy": 100
         }
       },
       "materialMissing": 0,
-      "materialExtra": 1,
-      "durationMs": 0.108,
-      "meanDurationMs": 0.108
+      "materialExtra": 0,
+      "durationMs": 0.447,
+      "meanDurationMs": 0.447
     },
     "待定安排": {
       "cases": 1,
@@ -362,11 +362,11 @@
       "crashed": 0,
       "countOk": 1,
       "countRate": 100,
-      "fullOk": 0,
-      "fullRate": 0,
-      "fieldOk": 4,
+      "fullOk": 1,
+      "fullRate": 100,
+      "fieldOk": 5,
       "fieldTotal": 5,
-      "fieldAccuracy": 80,
+      "fieldAccuracy": 100,
       "fields": {
         "name": {
           "ok": 1,
@@ -389,15 +389,15 @@
           "accuracy": 100
         },
         "location": {
-          "ok": 0,
+          "ok": 1,
           "total": 1,
-          "accuracy": 0
+          "accuracy": 100
         }
       },
       "materialMissing": 0,
       "materialExtra": 0,
-      "durationMs": 0.069,
-      "meanDurationMs": 0.069
+      "durationMs": 0.171,
+      "meanDurationMs": 0.171
     },
     "物品提醒": {
       "cases": 1,
@@ -440,8 +440,8 @@
       },
       "materialMissing": 0,
       "materialExtra": 0,
-      "durationMs": 0.061,
-      "meanDurationMs": 0.061
+      "durationMs": 0.163,
+      "meanDurationMs": 0.163
     },
     "报名通知": {
       "cases": 1,
@@ -450,11 +450,11 @@
       "crashed": 0,
       "countOk": 1,
       "countRate": 100,
-      "fullOk": 0,
-      "fullRate": 0,
-      "fieldOk": 4,
+      "fullOk": 1,
+      "fullRate": 100,
+      "fieldOk": 5,
       "fieldTotal": 5,
-      "fieldAccuracy": 80,
+      "fieldAccuracy": 100,
       "fields": {
         "name": {
           "ok": 1,
@@ -477,15 +477,15 @@
           "accuracy": 100
         },
         "location": {
-          "ok": 0,
+          "ok": 1,
           "total": 1,
-          "accuracy": 0
+          "accuracy": 100
         }
       },
       "materialMissing": 0,
       "materialExtra": 0,
-      "durationMs": 0.062,
-      "meanDurationMs": 0.062
+      "durationMs": 0.141,
+      "meanDurationMs": 0.141
     }
   },
   "cases": [
@@ -498,7 +498,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": true,
-      "durationMs": 0.168,
+      "durationMs": 0.434,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 5,
@@ -513,7 +513,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": true,
-      "durationMs": 0.068,
+      "durationMs": 0.177,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 5,
@@ -527,11 +527,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.087,
+      "fullOk": true,
+      "durationMs": 0.267,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 4,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -543,10 +543,10 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": false,
-      "durationMs": 0.075,
+      "durationMs": 0.191,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 3,
+      "fieldsOk": 4,
       "fieldsTotal": 5
     },
     {
@@ -558,8 +558,8 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": false,
-      "durationMs": 0.109,
-      "materialMissing": 1,
+      "durationMs": 0.396,
+      "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 4,
       "fieldsTotal": 5
@@ -573,7 +573,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": false,
-      "durationMs": 0.066,
+      "durationMs": 0.177,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 4,
@@ -587,11 +587,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.108,
-      "materialMissing": 1,
-      "materialExtra": 1,
-      "fieldsOk": 4,
+      "fullOk": true,
+      "durationMs": 0.2,
+      "materialMissing": 0,
+      "materialExtra": 0,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -602,11 +602,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.057,
+      "fullOk": true,
+      "durationMs": 0.151,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 4,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -617,10 +617,10 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.074,
+      "fullOk": true,
+      "durationMs": 0.172,
       "materialMissing": 0,
-      "materialExtra": 1,
+      "materialExtra": 0,
       "fieldsOk": 5,
       "fieldsTotal": 5
     },
@@ -633,7 +633,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": true,
-      "durationMs": 0.084,
+      "durationMs": 0.225,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 5,
@@ -647,10 +647,10 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.18,
+      "fullOk": true,
+      "durationMs": 0.278,
       "materialMissing": 0,
-      "materialExtra": 1,
+      "materialExtra": 0,
       "fieldsOk": 5,
       "fieldsTotal": 5
     },
@@ -663,7 +663,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": false,
-      "durationMs": 0.04,
+      "durationMs": 0.105,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 4,
@@ -678,10 +678,10 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": false,
-      "durationMs": 0.081,
+      "durationMs": 0.209,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 2,
+      "fieldsOk": 4,
       "fieldsTotal": 5
     },
     {
@@ -693,10 +693,10 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": false,
-      "durationMs": 0.06,
+      "durationMs": 0.15,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 3,
+      "fieldsOk": 4,
       "fieldsTotal": 5
     },
     {
@@ -707,10 +707,10 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.068,
-      "materialMissing": 1,
-      "materialExtra": 1,
+      "fullOk": true,
+      "durationMs": 0.178,
+      "materialMissing": 0,
+      "materialExtra": 0,
       "fieldsOk": 5,
       "fieldsTotal": 5
     },
@@ -722,11 +722,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.093,
+      "fullOk": true,
+      "durationMs": 0.236,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 4,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -737,11 +737,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.058,
+      "fullOk": true,
+      "durationMs": 0.172,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 3,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -753,7 +753,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": true,
-      "durationMs": 0.062,
+      "durationMs": 0.161,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 5,
@@ -765,13 +765,13 @@
       "runOk": true,
       "crashed": false,
       "expectedCount": 2,
-      "actualCount": 1,
-      "countOk": false,
-      "fullOk": false,
-      "durationMs": 0.108,
+      "actualCount": 2,
+      "countOk": true,
+      "fullOk": true,
+      "durationMs": 0.447,
       "materialMissing": 0,
-      "materialExtra": 1,
-      "fieldsOk": 3,
+      "materialExtra": 0,
+      "fieldsOk": 10,
       "fieldsTotal": 10
     },
     {
@@ -782,10 +782,10 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.072,
+      "fullOk": true,
+      "durationMs": 0.186,
       "materialMissing": 0,
-      "materialExtra": 1,
+      "materialExtra": 0,
       "fieldsOk": 5,
       "fieldsTotal": 5
     },
@@ -798,10 +798,10 @@
       "actualCount": 1,
       "countOk": false,
       "fullOk": false,
-      "durationMs": 0.072,
+      "durationMs": 0.197,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 3,
+      "fieldsOk": 4,
       "fieldsTotal": 10
     },
     {
@@ -812,11 +812,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.069,
+      "fullOk": true,
+      "durationMs": 0.171,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 4,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -828,7 +828,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": false,
-      "durationMs": 0.112,
+      "durationMs": 0.251,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 0,
@@ -843,7 +843,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": true,
-      "durationMs": 0.057,
+      "durationMs": 0.127,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 5,
@@ -858,9 +858,9 @@
       "actualCount": 2,
       "countOk": false,
       "fullOk": false,
-      "durationMs": 0.184,
+      "durationMs": 0.466,
       "materialMissing": 0,
-      "materialExtra": 1,
+      "materialExtra": 0,
       "fieldsOk": 3,
       "fieldsTotal": 5
     },
@@ -873,7 +873,7 @@
       "actualCount": 1,
       "countOk": true,
       "fullOk": true,
-      "durationMs": 0.061,
+      "durationMs": 0.163,
       "materialMissing": 0,
       "materialExtra": 0,
       "fieldsOk": 5,
@@ -887,11 +887,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.062,
+      "fullOk": true,
+      "durationMs": 0.141,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 4,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -902,11 +902,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.074,
+      "fullOk": true,
+      "durationMs": 0.22,
       "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 4,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -915,13 +915,13 @@
       "runOk": true,
       "crashed": false,
       "expectedCount": 1,
-      "actualCount": 3,
-      "countOk": false,
-      "fullOk": false,
-      "durationMs": 0.5,
-      "materialMissing": 3,
+      "actualCount": 1,
+      "countOk": true,
+      "fullOk": true,
+      "durationMs": 1.185,
+      "materialMissing": 0,
       "materialExtra": 0,
-      "fieldsOk": 4,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     },
     {
@@ -932,11 +932,11 @@
       "expectedCount": 1,
       "actualCount": 1,
       "countOk": true,
-      "fullOk": false,
-      "durationMs": 0.08,
-      "materialMissing": 1,
-      "materialExtra": 1,
-      "fieldsOk": 4,
+      "fullOk": true,
+      "durationMs": 0.198,
+      "materialMissing": 0,
+      "materialExtra": 0,
+      "fieldsOk": 5,
       "fieldsTotal": 5
     }
   ]

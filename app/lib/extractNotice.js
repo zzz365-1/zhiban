@@ -327,6 +327,23 @@ function extractDeadlineCandidate(text) {
   return null;
 }
 
+function extractBareDayDeadline(text) {
+  const re = /(?<![0-9月])([0-9]{1,2})[ ]*号/g;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    const day = parseInt(match[1], 10);
+    if (day < 1 || day > 31) continue;
+    const end = match.index + match[0].length;
+    const after = clauseAfterSlice(text, end);
+    // 只认“23号晚上8点前”这类同时有钟点和截止标志的语境，
+    // 3号楼、23号房间等地点表达不会进入这里。
+    if (DEADLINE_AFTER_RE.test(after)) {
+      return { text: match[0].trim(), index: match.index, end: end };
+    }
+  }
+  return null;
+}
+
 function extractDeadline(text) {
   const d = extractDeadlineCandidate(text);
   return d ? d.text : null;
@@ -2055,7 +2072,8 @@ export function extractNotice(text) {
 
   if (!clean) return result;
 
-  const deadlineCand = extractDeadlineCandidate(clean);
+  let deadlineCand = extractDeadlineCandidate(clean);
+  if (!deadlineCand) deadlineCand = extractBareDayDeadline(clean);
   result.deadline = deadlineCand ? deadlineCand.text : null;
   const eventCand = extractEventDateCandidate(clean, deadlineCand);
   result.eventDate = eventCand ? eventCand.text : null;
