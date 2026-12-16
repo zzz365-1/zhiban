@@ -18,6 +18,7 @@ import ShareDialog from "./components/ShareDialog";
 import MultiSplitDialog from "./components/MultiSplitDialog";
 import MultiResultPanel from "./components/MultiResultPanel";
 import { buildDeadlineDate } from "./lib/deadline.js";
+import { applyCompletionProgress } from "./lib/completion.js";
 import { getTodoItems } from "./lib/todo.js";
 import { buildRouteEvents } from "./lib/routeEvents.js";
 import { buildScheduleAlerts } from "./lib/conflict.js";
@@ -632,13 +633,17 @@ export default function Home() {
     }
   }
 
-  // 完成状态切换：第 index 个事项变为 nextProgress
+  // 完成状态切换：详情结果区与工作台共用完成时间、原文依据和撤销规则。
   function handleToggleComplete(index, nextProgress) {
-    function apply(analysisObj) {
+    function apply(analysisObj, fallbackText) {
       if (!analysisObj) return analysisObj;
       const list = (analysisObj.items || []).slice();
       if (!list[index]) return analysisObj;
-      list[index] = { ...list[index], progress: nextProgress };
+      list[index] = applyCompletionProgress(
+        list[index],
+        nextProgress,
+        fallbackText
+      );
       return { ...analysisObj, items: list };
     }
 
@@ -647,14 +652,16 @@ export default function Home() {
         prev.map((n) =>
           n.id === selectedId
             ? (() => {
-                const next = apply(n.analysis);
+                const next = apply(n.analysis, n.text);
                 return { ...n, items: next.items, analysis: next };
               })()
             : n
         )
       );
     } else {
-      setAnalysis((prev) => (prev ? { ...apply(prev), _source: "manual" } : prev));
+      setAnalysis((prev) =>
+        prev ? { ...apply(prev, noticeText), _source: "manual" } : prev
+      );
     }
   }
 
@@ -969,20 +976,7 @@ export default function Home() {
           });
         }
         if (!list[index]) return n;
-        const item = list[index];
-        const patch = { progress: nextProgress };
-        if (nextProgress === "已办理") {
-          patch.completedAt = new Date().toISOString();
-          patch.completedEvidence =
-            (item.evidence && item.evidence.quote) ||
-            item.quote ||
-            n.text ||
-            "";
-        } else {
-          patch.completedAt = null;
-          patch.completedEvidence = null;
-        }
-        list[index] = { ...item, ...patch };
+        list[index] = applyCompletionProgress(list[index], nextProgress, n.text);
         return { ...n, items: list, analysis: { ...n.analysis, items: list } };
       })
     );
