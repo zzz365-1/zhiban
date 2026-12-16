@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { buildSampleNotices } from "../lib/sampleNotices.js";
 import { buildRouteEvents } from "../lib/routeEvents.js";
+import MainChainBoundary from "./MainChainBoundary";
 import { Button, Chip } from "./ui/ZbUI.js";
 import { IconArrowRight } from "./ui/Icons.js";
 
@@ -153,6 +154,9 @@ export default function WelcomeScreen() {
             >
               示例通知会明确标注为示例，和你自己保存的通知分开存放。
             </p>
+            <div className="zb-enter mt-4 max-w-md" style={{ animationDelay: "440ms" }}>
+              <MainChainBoundary compact />
+            </div>
           </div>
 
           {/* 真实界面预览 */}

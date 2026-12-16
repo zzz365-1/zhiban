@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">知办七条真实 AI 迭代过程链</title>
+  <desc id="desc">四条省赛证据链与三条国赛新增链，逐条列出提示词、真实现象、返修收敛和可核验证据。</desc>
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+      .ink { fill: #0F172A; }
+      .muted { fill: #64748B; }
+      .small { font-size: 14px; }
+      .body { font-size: 15px; }
+      .label { font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+      .chain { font-size: 18px; font-weight: 700; fill: #0F172A; }
+      .prompt { font-size: 15px; font-weight: 700; fill: #1D4ED8; }
+      .evidence { font-size: 14px; fill: #334155; }
+      .arrow { fill: #94A3B8; font-size: 22px; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#F5F7FB"/>
+  <rect x="48" y="38" width="46" height="46" rx="12" fill="#0F172A"/>
+  <text x="71" y="67" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">知办</text>
+  <text x="112" y="62" class="ink" font-size="30" font-weight="800">七条真实 AI 迭代过程链</text>
+  <text x="112" y="88" class="muted" font-size="15">四条省赛证据链接续三条国赛新增链，每一条都能回到提示词、返修记录、测试与提交。</text>
+  <rect x="1320" y="44" width="232" height="34" rx="17" fill="#E0E7FF"/>
+  <text x="1436" y="66" text-anchor="middle" fill="#3730A3" font-size="13" font-weight="700">校园事务行动中枢 · 国赛版</text>
+
+  <rect x="48" y="116" width="1504" height="76" rx="14" fill="#0F172A"/>
+  <text x="72" y="143" fill="#94A3B8" class="label">共同工作法</text>
+  <g fill="#FFFFFF" font-size="15" font-weight="700">
+    <text x="74" y="172">01 发现真实现象</text>
+    <text x="326" y="172">02 归档提示词</text>
+    <text x="554" y="172">03 AI 生成片段</text>
+    <text x="782" y="172">04 本机落位验收</text>
+    <text x="1034" y="172">05 缺陷同链返修</text>
+    <text x="1300" y="172">06 提交与截图留证</text>
+  </g>
+  <g class="arrow">
+    <text x="280" y="172">→</text><text x="508" y="172">→</text>
+    <text x="736" y="172">→</text><text x="988" y="172">→</text><text x="1254" y="172">→</text>
+  </g>
+
+  <text x="48" y="222" class="label" fill="#2563EB">旧四条 · 省赛已交付证据</text>
+  <text x="840" y="222" class="label" fill="#64748B">不是功能清单，而是问题如何被发现并修到可验证</text>
+
+  <rect x="48" y="238" width="1504" height="42" rx="10" fill="#E2E8F0"/>
+  <g class="label" fill="#475569">
+    <text x="66" y="264">链路与主题</text>
+    <text x="296" y="264">提示词</text>
+    <text x="496" y="264">真实现象</text>
+    <text x="816" y="264">返修与收敛</text>
+    <text x="1216" y="264">可核验证据</text>
+  </g>
+
+  <!-- A -->
+  <rect x="48" y="286" width="1504" height="82" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="48" y="286" width="6" height="82" rx="3" fill="#2563EB"/>
+  <rect x="66" y="301" width="56" height="24" rx="12" fill="#DBEAFE"/>
+  <text x="94" y="318" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="800">旧链 A</text>
+  <text x="66" y="346" class="chain">可信抽取与事项命名</text>
+  <text x="296" y="321" class="prompt">037 · 038 · 039 → 101</text>
+  <text x="296" y="347" class="muted small">抽取，依据，事项层接续返修</text>
+  <text x="496" y="319" class="ink body">材料误提，时间串扰，事项名泛化</text>
+  <text x="496" y="345" class="muted small">摘要看起来像结果，却不能直接拿去办</text>
+  <text x="816" y="319" class="ink body">先抽真实值再找依据，动作名连续前移</text>
+  <text x="816" y="345" class="muted small">三次返修事项命名，不为样例写死答案</text>
+  <text x="1216" y="319" class="evidence">dfae97c → cffa508</text>
+  <text x="1216" y="345" class="muted small">回归与 eval，截图 146</text>
+
+  <!-- B -->
+  <rect x="48" y="374" width="1504" height="82" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="48" y="374" width="6" height="82" rx="3" fill="#2563EB"/>
+  <rect x="66" y="389" width="56" height="24" rx="12" fill="#DBEAFE"/>
+  <text x="94" y="406" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="800">旧链 B</text>
+  <text x="66" y="434" class="chain">办理路线与同源状态</text>
+  <text x="296" y="409" class="prompt">043 → 044 → 045 → 046</text>
+  <text x="296" y="435" class="muted small">材料勾选，路线，待确认，日历</text>
+  <text x="496" y="407" class="ink body">材料不可勾，完成状态与日历分裂</text>
+  <text x="496" y="433" class="muted small">界面说已办理，另一页仍显示待办理</text>
+  <text x="816" y="407" class="ink body">修正钩子与参数，路线日历读同一事项</text>
+  <text x="816" y="433" class="muted small">真实浏览器验证办完交表不影响评审会</text>
+  <text x="1216" y="407" class="evidence">cabd485</text>
+  <text x="1216" y="433" class="muted small">test route 20 条，真实浏览器</text>
+
+  <!-- C -->
+  <rect x="48" y="462" width="1504" height="82" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="48" y="462" width="6" height="82" rx="3" fill="#2563EB"/>
+  <rect x="66" y="477" width="56" height="24" rx="12" fill="#DBEAFE"/>
+  <text x="94" y="494" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="800">旧链 C</text>
+  <text x="66" y="522" class="chain">补充通知与日历同步</text>
+  <text x="296" y="497" class="prompt">047 → 048 → 049 → 050</text>
+  <text x="296" y="523" class="muted small">055 与 062 再收窄普通通知误判</text>
+  <text x="496" y="495" class="ink body">旧安排不更新，普通通知被误判变更</text>
+  <text x="496" y="521" class="muted small">自动覆盖会误改，完全不更新也不可用</text>
+  <text x="816" y="495" class="ink body">手选关联，对比后确认，只改提及字段</text>
+  <text x="816" y="521" class="muted small">保留历史与完成状态，日历只留新安排</text>
+  <text x="1216" y="495" class="evidence">e844a34 → cffa508</text>
+  <text x="1216" y="521" class="muted small">test patch 26 条，截图 148 149</text>
+
+  <!-- D -->
+  <rect x="48" y="550" width="1504" height="82" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="48" y="550" width="6" height="82" rx="3" fill="#2563EB"/>
+  <rect x="66" y="565" width="56" height="24" rx="12" fill="#DBEAFE"/>
+  <text x="94" y="582" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="800">旧链 D</text>
+  <text x="66" y="610" class="chain">内部时间不外显</text>
+  <text x="296" y="585" class="prompt">097 → 098 → 099 → 100</text>
+  <text x="296" y="611" class="muted small">逐字回复与完整线程证据最全</text>
+  <text x="496" y="583" class="ink body">默认 17:00 被当成原文时间</text>
+  <text x="496" y="609" class="muted small">内部排序值泄露成用户看到的事实</text>
+  <text x="816" y="583" class="ink body">零点只排序，展示读取原始时间字符串</text>
+  <text x="816" y="609" class="muted small">无明确时刻就说明，不补 17:00 或 23:59</text>
+  <text x="1216" y="583" class="evidence">cffa508</text>
+  <text x="1216" y="609" class="muted small">完整逐字往返，截图 162 163</text>
+
+  <text x="48" y="660" class="label" fill="#0F766E">新三条 · 国赛针对评审短板续接</text>
+
+  <!-- E -->
+  <rect x="48" y="674" width="1504" height="76" rx="10" fill="#FFFFFF" stroke="#99F6E4"/>
+  <rect x="48" y="674" width="6" height="76" rx="3" fill="#0F766E"/>
+  <rect x="66" y="687" width="56" height="24" rx="12" fill="#CCFBF1"/>
+  <text x="94" y="704" text-anchor="middle" fill="#0F766E" font-size="12" font-weight="800">新链 E</text>
+  <text x="66" y="731" class="chain">量化指标前置</text>
+  <text x="296" y="716" class="prompt" fill="#0F766E">110</text>
+  <text x="496" y="704" class="ink body">真实指标埋在报告，评委首屏看不见</text>
+  <text x="496" y="729" class="muted small">不是重新造数字，而是给数字一个入口</text>
+  <text x="816" y="704" class="ink body">四个实测数字带口径与复现命令</text>
+  <text x="816" y="729" class="muted small">本地规则路径与模型路径明确分开</text>
+  <text x="1216" y="704" class="evidence">5986595</text>
+  <text x="1216" y="729" class="muted small">构建与点击验收，截图 166</text>
+
+  <!-- F -->
+  <rect x="48" y="756" width="1504" height="76" rx="10" fill="#F8FAFC" stroke="#99F6E4"/>
+  <rect x="48" y="756" width="6" height="76" rx="3" fill="#0F766E"/>
+  <rect x="66" y="769" width="56" height="24" rx="12" fill="#CCFBF1"/>
+  <text x="94" y="786" text-anchor="middle" fill="#0F766E" font-size="12" font-weight="800">新链 F</text>
+  <text x="66" y="813" class="chain">办结证据可导出</text>
+  <text x="296" y="798" class="prompt" fill="#0F766E">111</text>
+  <text x="496" y="786" class="ink body">完成只有状态，缺时间与原文依据</text>
+  <text x="496" y="811" class="muted small">打勾本身不是外部办结证明</text>
+  <text x="816" y="786" class="ink body">写完成时间和依据，导出办结核对清单</text>
+  <text x="816" y="811" class="muted small">撤销时同步清除，状态与证据一致</text>
+  <text x="1216" y="786" class="evidence">376aedf</text>
+  <text x="1216" y="811" class="muted small">全量回归与构建，截图 167</text>
+
+  <!-- G -->
+  <rect x="48" y="838" width="1504" height="76" rx="10" fill="#FFFFFF" stroke="#99F6E4"/>
+  <rect x="48" y="838" width="6" height="76" rx="3" fill="#0F766E"/>
+  <rect x="66" y="851" width="56" height="24" rx="12" fill="#CCFBF1"/>
+  <text x="94" y="868" text-anchor="middle" fill="#0F766E" font-size="12" font-weight="800">新链 G</text>
+  <text x="66" y="895" class="chain">示例办结断路修复</text>
+  <text x="296" y="880" class="prompt" fill="#0F766E">112</text>
+  <text x="496" y="868" class="ink body">示例无事项数组，点击完成不生效</text>
+  <text x="496" y="893" class="muted small">静态检查没发现，真实点击才暴露</text>
+  <text x="816" y="868" class="ink body">按摊平事件兜底造项，正常事项不变</text>
+  <text x="816" y="893" class="muted small">不自行换算时间，不修改其他通知</text>
+  <text x="1216" y="868" class="evidence">376aedf</text>
+  <text x="1216" y="893" class="muted small">真实存储与撤销路径复验</text>
+
+  <rect x="48" y="932" width="1504" height="42" rx="10" fill="#FFF7ED" stroke="#FED7AA"/>
+  <text x="66" y="958" fill="#9A3412" font-size="13">
+    证据边界：037 至 050 无逐字聊天导出，只核对提示词、日志、测试与提交，不伪装成原始对话。七链之外，113 继续补上主链边界声明。
+  </text>
+</svg>

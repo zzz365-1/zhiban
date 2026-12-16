@@ -6,6 +6,7 @@ import SideNav from "./components/SideNav";
 import AppHeader from "./components/AppHeader";
 import WorkspaceOverview, { itemKey } from "./components/WorkspaceOverview";
 import MetricsPanel from "./components/MetricsPanel";
+import MainChainBoundary from "./components/MainChainBoundary";
 import NewNoticeDialog from "./components/NewNoticeDialog";
 import NoticeDetail from "./components/NoticeDetail";
 import NoticeList from "./components/NoticeList";
@@ -1115,6 +1116,7 @@ export default function Home() {
           {view === "workbench" && (
             <div className="h-full overflow-y-auto">
               <div className="px-4 pt-4">
+                <MainChainBoundary />
                 <MetricsPanel />
               </div>
               <WorkspaceOverview
