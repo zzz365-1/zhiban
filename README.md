@@ -263,7 +263,7 @@ zhiban/
 │   ├── layout.js                 # 根布局
 │   └── globals.css               # 视觉规范，主题色、通用类名、动效与减弱动态效果兜底
 ├── scripts/                      # 离线自检、评测与真实浏览器验收脚本
-├── prompts/                      # 提示词归档，162 份，编号到 122，含完整迭代链
+├── prompts/                      # 提示词归档，163 份，编号到 123，含完整迭代链
 ├── docs/                         # 技术文档、评测语料、开发日志、运行截图
 │   ├── journal/                  # 每日开发日志，过程可复现的原始记录
 │   ├── screens/                  # 实际运行截图
@@ -361,7 +361,7 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 想看什么 | 去哪里看 |
 | --- | --- |
 | 每一轮改了什么、为什么改、哪次翻车 | `docs/journal/` 每日日志 |
-| 给 DeepSeek 的完整提示词与返修往返 | `prompts/` 共 162 份归档，编号 001 到 122 |
+| AI 协同的完整提示词与返修往返 | `prompts/` 共 163 份归档，编号 001 到 123 |
 | 四条省赛证据链与三条国赛新增链 | `docs/ai-iteration-chains.md` |
 | 七条真实迭代过程的一页总图 | `docs/process-chain-national.svg` 与同名 PNG |
 | 提交演进链路 | `git log --oneline`，逐次提交可核对 |
@@ -370,6 +370,8 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 最后一轮开发前验收案例 | `docs/acceptance-cases-round7.md` |
 | 最后一轮自检与实际检查结果 | `docs/self-check-2026-11-05-round7.md` |
 | D7 无密钥五阶段彩排与失败修复 | `docs/self-check-2026-12-16-d7.md` |
+| 国赛新版 7 分 30 秒拍摄稿 | `docs/demo-video-script-national.md` |
+| 国赛视频真实录屏与隐私清单 | `docs/video-record-checklist-national.md` |
 | 演示提纲（收到通知到日历同步） | `docs/demo-outline-2026-11-05.md` |
 | 演示视频录制模板 | `docs/video-record-template-2026-11-04.md` |
 | 阶段性结论与排期 | `docs/plan-2026-11-01.md` |
