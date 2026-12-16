@@ -29,6 +29,7 @@
     "test:manual": "node scripts/test-manual-edit.mjs",
     "test:share": "node scripts/test-share.mjs",
     "test:completion": "node scripts/test-completion.mjs",
+    "test:detail-status": "node scripts/test-detail-status.mjs",
     "test:real-data-eval": "node scripts/test-real-data-eval.mjs",
     "test:colloquial": "node scripts/test-colloquial.mjs",
     "test:title": "node scripts/test-title.mjs",

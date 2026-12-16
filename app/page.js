@@ -19,6 +19,8 @@ import MultiSplitDialog from "./components/MultiSplitDialog";
 import MultiResultPanel from "./components/MultiResultPanel";
 import { buildDeadlineDate } from "./lib/deadline.js";
 import { applyCompletionProgress } from "./lib/completion.js";
+import { getNoticeDetailStatus } from "./lib/detailStatus.js";
+import { getNoticeTitle } from "./lib/shareText.js";
 import { getTodoItems } from "./lib/todo.js";
 import { buildRouteEvents } from "./lib/routeEvents.js";
 import { buildScheduleAlerts } from "./lib/conflict.js";
@@ -1164,36 +1166,19 @@ export default function Home() {
                   </div>
                 ) : (
                   <NoticeDetail
-                    status={
-                      parsing
-                        ? "解析中"
-                        : displayAnalysis && displayAnalysis._aiErrorCode
-                        ? "解析失败"
-                        : selectedId
-                        ? "已保存"
-                        : displayAnalysis &&
-                          Array.isArray(displayAnalysis.items) &&
-                          displayAnalysis.items.some(
-                            (it) =>
-                              it &&
-                              it.status &&
-                              Object.values(it.status).some(
-                                (v) => v === "pending"
-                              )
-                          )
-                        ? "待确认"
-                        : displayAnalysis
-                        ? "草稿"
-                        : "待解析"
-                    }
+                    status={getNoticeDetailStatus({
+                      parsing,
+                      selectedId,
+                      analysis: displayAnalysis,
+                    })}
                     text={noticeText}
                     onTextChange={handleTextChange}
                     readOnly={Boolean(selectedId)}
-                    noticeTitle={
-                      (selectedNotice && selectedNotice.title) ||
-                      (displayAnalysis && displayAnalysis.title) ||
-                      ""
-                    }
+                    noticeTitle={getNoticeTitle({
+                      analysis: displayAnalysis,
+                      title: selectedNotice && selectedNotice.title,
+                      text: noticeText,
+                    })}
                     sourceLabel={
                       (selectedNotice && selectedNotice.source) || ""
                     }
