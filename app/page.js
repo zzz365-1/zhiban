@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import SideNav from "./components/SideNav";
 import AppHeader from "./components/AppHeader";
+import CompletionConfirmDialog from "./components/CompletionConfirmDialog";
 import WorkspaceOverview, { itemKey } from "./components/WorkspaceOverview";
 import MetricsPanel from "./components/MetricsPanel";
 import MainChainBoundary from "./components/MainChainBoundary";
@@ -178,6 +179,10 @@ export default function Home() {
   // 本地保存失败的界面提示。非空时顶部出现提示条，
   // 内容留在页面上不动，用户可以原地重试。
   const [saveError, setSaveError] = useState(null);
+
+  // 办理前确认：两个办结入口都先落到这里，三项确认齐全后才写办结证据。
+  const [completionCandidate, setCompletionCandidate] = useState(null);
+  const [completionChecks, setCompletionChecks] = useState({});
 
   useEffect(() => {
     try {
@@ -639,34 +644,106 @@ export default function Home() {
     }
   }
 
-  // 完成状态切换：详情结果区与工作台共用完成时间、原文依据和撤销规则。
-  function handleToggleComplete(index, nextProgress) {
-    function apply(analysisObj, fallbackText) {
-      if (!analysisObj) return analysisObj;
-      const list = (analysisObj.items || []).slice();
-      if (!list[index]) return analysisObj;
-      list[index] = applyCompletionProgress(
-        list[index],
-        nextProgress,
-        fallbackText
+  // 完成规则只在这里定义一次，详情、工作台和确认弹窗都复用。
+  function applyCompletionToAnalysis(analysisObj, index, nextProgress, fallbackText) {
+    if (!analysisObj) return analysisObj;
+    const list = (analysisObj.items || []).slice();
+    if (!list[index]) return analysisObj;
+    list[index] = applyCompletionProgress(list[index], nextProgress, fallbackText);
+    return { ...analysisObj, items: list };
+  }
+
+  function openCompletionConfirm(candidate) {
+    setCompletionCandidate(candidate);
+    setCompletionChecks({});
+  }
+
+  function handleToggleCompletionCheck(key, checked) {
+    setCompletionChecks((prev) => ({ ...prev, [key]: Boolean(checked) }));
+  }
+
+  function handleCancelCompletion() {
+    setCompletionCandidate(null);
+    setCompletionChecks({});
+  }
+
+  function handleConfirmCompletion() {
+    const candidate = completionCandidate;
+    if (!candidate) return;
+    if (candidate.scope === "draft") {
+      setAnalysis((prev) =>
+        prev
+          ? {
+              ...applyCompletionToAnalysis(
+                prev,
+                candidate.index,
+                "已办理",
+                noticeText
+              ),
+              _source: "manual",
+            }
+          : prev
       );
-      return { ...analysisObj, items: list };
+    } else if (candidate.scope === "saved") {
+      setNotices((prev) =>
+        prev.map((n) => {
+          if (n.id !== candidate.noticeId) return n;
+          const next = applyCompletionToAnalysis(
+            n.analysis,
+            candidate.index,
+            "已办理",
+            n.text
+          );
+          return { ...n, items: next.items, analysis: next };
+        })
+      );
+    } else if (candidate.scope === "event") {
+      applyEventCompletion(candidate.event, "已办理");
+    }
+    handleCancelCompletion();
+  }
+
+  // 详情结果区的完成状态切换。标为已办理走确认，撤销和无需办理不拦截。
+  function handleToggleComplete(index, nextProgress) {
+    if (nextProgress === "已办理") {
+      const source =
+        (selectedNotice && selectedNotice.analysis?.items) ||
+        (selectedNotice && selectedNotice.items) ||
+        analysis?.items ||
+        [];
+      const item = source[index];
+      if (!item) return;
+      openCompletionConfirm({
+        scope: selectedId ? "saved" : "draft",
+        noticeId: selectedId,
+        index,
+        item,
+        fallbackText: selectedNotice ? selectedNotice.text : noticeText,
+      });
+      return;
     }
 
     if (selectedId) {
       setNotices((prev) =>
-        prev.map((n) =>
-          n.id === selectedId
-            ? (() => {
-                const next = apply(n.analysis, n.text);
-                return { ...n, items: next.items, analysis: next };
-              })()
-            : n
-        )
+        prev.map((n) => {
+          if (n.id !== selectedId) return n;
+          const next = applyCompletionToAnalysis(
+            n.analysis,
+            index,
+            nextProgress,
+            n.text
+          );
+          return { ...n, items: next.items, analysis: next };
+        })
       );
     } else {
       setAnalysis((prev) =>
-        prev ? { ...apply(prev, noticeText), _source: "manual" } : prev
+        prev
+          ? {
+              ...applyCompletionToAnalysis(prev, index, nextProgress, noticeText),
+              _source: "manual",
+            }
+          : prev
       );
     }
   }
@@ -954,7 +1031,7 @@ export default function Home() {
 
   // 工作台上的事项可能不属于当前选中的通知，所以要按事件自带的编号定位，
   // 找到之后最外层的 items 和分析结果里的 items 两处都要写，只写一处日历不跟着变。
-  function handleToggleEventComplete(event, nextProgress) {
+  function applyEventCompletion(event, nextProgress) {
     if (!event) return;
     const targetId = event.noticeId;
     const index = event.itemIndex;
@@ -985,6 +1062,33 @@ export default function Home() {
         return { ...n, items: list, analysis: { ...n.analysis, items: list } };
       })
     );
+  }
+
+  // 工作台事项卡片也走同一张办理前确认卡。
+  function handleToggleEventComplete(event, nextProgress) {
+    if (!event) return;
+    if (nextProgress !== "已办理") {
+      applyEventCompletion(event, nextProgress);
+      return;
+    }
+    const notice = notices.find((n) => n.id === event.noticeId);
+    const list = (notice?.analysis?.items || notice?.items || []);
+    const item = list[event.itemIndex] || {
+      name: event.name || "",
+      date: event.date || null,
+      time: event.time || "",
+      location: event.location || "",
+      materials: Array.isArray(event.materials) ? event.materials : [],
+      evidence: null,
+    };
+    openCompletionConfirm({
+      scope: "event",
+      noticeId: event.noticeId,
+      index: event.itemIndex,
+      event,
+      item,
+      fallbackText: notice?.text || "",
+    });
   }
 
   function handleToggleEventMaterial(event, materialIndex, ready) {
@@ -1322,6 +1426,16 @@ export default function Home() {
           onClose={() => setShowShare(false)}
         />
       )}
+
+      <CompletionConfirmDialog
+        open={Boolean(completionCandidate)}
+        item={completionCandidate ? completionCandidate.item : null}
+        fallbackText={completionCandidate ? completionCandidate.fallbackText : ""}
+        checks={completionChecks}
+        onToggleCheck={handleToggleCompletionCheck}
+        onCancel={handleCancelCompletion}
+        onConfirm={handleConfirmCompletion}
+      />
 
       <NewNoticeDialog
         open={showNew}

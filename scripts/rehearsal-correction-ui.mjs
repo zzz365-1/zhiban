@@ -190,10 +190,17 @@ async function run() {
     const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
     const visible=(e)=>e&&e.getBoundingClientRect().width>0;
     const btn=(t)=>Array.from(document.querySelectorAll('button')).find(e=>visible(e)&&(e.textContent||'').includes(t));
-    const complete=btn('标记完成');if(!complete)return {complete:false};complete.click();await sleep(700);
-    const change=btn('变更记录');if(!change)return {complete:true,change:false};change.click();await sleep(500);
+    const complete=btn('标记完成');if(!complete)return {complete:false};complete.click();await sleep(400);
+    const dialog=Array.from(document.querySelectorAll('div[role="dialog"]')).find(e=>e.getAttribute('aria-label')==='办理前确认'&&e.getBoundingClientRect().width>0);
+    if(!dialog)return {complete:true,confirm:false};
+    const boxes=Array.from(dialog.querySelectorAll('input[aria-label^="办理确认项"]'));
+    for(const box of boxes){box.click();await sleep(80);}
+    const confirm=Array.from(document.querySelectorAll('button')).find(e=>(e.getAttribute('aria-label')||'')==='确认已核对并标记完成'&&e.getBoundingClientRect().width>0);
+    if(!confirm||confirm.disabled)return {complete:true,confirm:true,confirmed:false,checked:boxes.length};
+    confirm.click();await sleep(700);
+    const change=btn('变更记录');if(!change)return {complete:true,confirm:true,confirmed:true,change:false};change.click();await sleep(500);
     const body=document.body.innerText||'';
-    return {complete:true,change:true,manualVisible:body.includes('人工纠正事项')&&body.includes('虚构服务台A202'),beforeAfter:body.includes('变化前')&&body.includes('变化后')};
+    return {complete:true,confirm:true,confirmed:true,change:true,checked:boxes.length,manualVisible:body.includes('人工纠正事项')&&body.includes('虚构服务台A202'),beforeAfter:body.includes('变化前')&&body.includes('变化后')};
   })()`);
   check("同步", "人工纠正进入变更记录并展示前后值", completion?.complete && completion?.change && completion?.manualVisible && completion?.beforeAfter, completion);
   await shot(193, "变更记录-1280");

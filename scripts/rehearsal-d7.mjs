@@ -169,12 +169,21 @@ async function run() {
     const save=btn('保存到我的通知',true);if(!save)return {save:false};save.click();await sleep(900);
     const material=Array.from(document.querySelectorAll('input[type="checkbox"]')).find(e=>e.getBoundingClientRect().width>0);
     if(material)material.click();await sleep(300);
-    const complete=btn('标记完成');if(!complete)return {save:true,complete:false};complete.click();await sleep(900);
+    const complete=btn('标记完成');if(!complete)return {save:true,complete:false};complete.click();await sleep(500);
+    const dialog=Array.from(document.querySelectorAll('div[role="dialog"]')).find(e=>e.getAttribute('aria-label')==='办理前确认'&&e.getBoundingClientRect().width>0);
+    if(!dialog)return {save:true,complete:true,confirmShown:false};
+    const confirmBtn=()=>Array.from(document.querySelectorAll('button')).find(e=>(e.getAttribute('aria-label')||'')==='确认已核对并标记完成'&&e.getBoundingClientRect().width>0);
+    const disabledBefore=confirmBtn()?.disabled===true;
+    const boxes=Array.from(dialog.querySelectorAll('input[aria-label^="办理确认项"]'));
+    for(const box of boxes){box.click();await sleep(80);}
+    const enabledAfter=confirmBtn()?.disabled===false;
+    confirmBtn()?.click();await sleep(900);
     const rows=JSON.parse(localStorage.getItem('zhiban.notices.v1')||'[]');
     const notice=rows.find(n=>(n.text||'')===${JSON.stringify(ORIGINAL)});
     const items=notice?.analysis?.items||[];
     return {
-      save:true,complete:true,count:rows.length,itemCount:items.length,
+      save:true,complete:true,confirmShown:true,disabledBefore,checkedCount:boxes.length,enabledAfter,
+      count:rows.length,itemCount:items.length,
       progress:items[0]?.progress,completedAt:items[0]?.completedAt||'',evidence:items[0]?.completedEvidence||'',
       otherProgress:items[1]?.progress,materialReady:items[0]?.materials?.[0]?.ready,
       quote:items[0]?.evidence?.quote||'',source:notice?.analysis?._source||'',topMatchesBottom:JSON.stringify(notice?.items)===JSON.stringify(items)
@@ -182,6 +191,7 @@ async function run() {
   })()`);
   completedAt = handled?.completedAt || "";
   check("办理", "保存后形成两个本机事项", handled?.save && handled?.count === 1 && handled?.itemCount === 2, handled);
+  check("办理", "办理前确认三项齐全才可写入", handled?.confirmShown && handled?.disabledBefore && handled?.checkedCount === 3 && handled?.enabledAfter, handled);
   check("办理", "材料勾选和办结状态写入两份事项结构", handled?.materialReady && handled?.progress === "已办理" && handled?.topMatchesBottom, handled);
   check("办理", "完成时间和真实原文依据齐全", Boolean(completedAt) && String(handled?.evidence || "").includes("2027年1月8日") && String(handled?.quote || "").includes("报名表"), handled);
   check("办理", "另一事项未被代为办结", handled?.otherProgress === "待办理", handled?.otherProgress);

@@ -29,6 +29,8 @@
     "test:manual": "node scripts/test-manual-edit.mjs",
     "test:share": "node scripts/test-share.mjs",
     "test:completion": "node scripts/test-completion.mjs",
+    "test:completion-confirm": "node scripts/test-completion-confirm.mjs",
+    "test:risk-hints": "node scripts/test-risk-hints.mjs",
     "test:correction": "node scripts/test-correction.mjs",
     "test:detail-status": "node scripts/test-detail-status.mjs",
     "test:real-data-eval": "node scripts/test-real-data-eval.mjs",

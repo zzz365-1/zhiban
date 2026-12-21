@@ -4,6 +4,7 @@ import { useState } from "react";
 import ItemsPanel from "./ItemsPanel";
 import PatchHistory from "./PatchHistory";
 import MainChainBoundary from "./MainChainBoundary";
+import RiskHints from "./RiskHints";
 import { parseUserDateInput, NO_TIME_NOTE } from "../lib/deadline.js";
 import { getNoticeTitle } from "../lib/shareText.js";
 import { shortParseErrorLabel, describeParseError, isFuzzyDate } from "../lib/aiExtract.js";
@@ -249,6 +250,7 @@ export default function AnalysisPanel({
         {analysis && (
           <div className="space-y-4">
             <MainChainBoundary compact />
+            <RiskHints text={draftText || ""} onLocate={onFieldClick} />
             {showErrorBanner && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <p className="text-xs font-semibold text-amber-800">
