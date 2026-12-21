@@ -383,6 +383,9 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | D7 无密钥五阶段彩排与失败修复 | `docs/self-check-2026-12-16-d7.md` |
 | 解析正确率专项与真实样本对照 | `docs/self-check-2026-12-16-accuracy.md` |
 | 人工纠正、首屏聚焦与窄屏键盘验收 | `docs/self-check-2026-12-21-correction.md` |
+| 五人真实试用采集包 | `docs/trial-five-person-protocol.md` |
+| 人工耗时对照采集表 | `docs/manual-time-comparison-template.md` |
+| 新独立真实样本提交模板 | `docs/independent-real-sample-submission-template.md` |
 | 国赛新版 7 分 30 秒拍摄稿 | `docs/demo-video-script-national.md` |
 | 国赛视频真实录屏与隐私清单 | `docs/video-record-checklist-national.md` |
 | 演示提纲（收到通知到日历同步） | `docs/demo-outline-2026-11-05.md` |
