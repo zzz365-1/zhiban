@@ -16,6 +16,14 @@
 
 const LF = String.fromCharCode(10);
 
+// 国赛彩排共用的固定虚构案例。这里只提供输入，解析结果仍由真实主链生成。
+export const FIXED_DEMO_CASE = {
+  publishedAt: "2027-01-01",
+  text:
+    "关于举办校园创新作品说明会的通知" + LF +
+    "请感兴趣的同学于2027年1月8日17:00前将报名表交至创新服务中心A201。说明会定于2027年1月10日14:00在创新楼报告厅举行，请参加同学携带学生证。",
+};
+
 function addDays(base, n) {
   const d = new Date(base);
   d.setDate(d.getDate() + n);

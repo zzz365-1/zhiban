@@ -19,6 +19,7 @@ import MultiSplitDialog from "./components/MultiSplitDialog";
 import MultiResultPanel from "./components/MultiResultPanel";
 import { buildDeadlineDate } from "./lib/deadline.js";
 import { applyCompletionProgress } from "./lib/completion.js";
+import { applyItemCorrection } from "./lib/correction.js";
 import { getNoticeDetailStatus } from "./lib/detailStatus.js";
 import { getNoticeTitle } from "./lib/shareText.js";
 import { getTodoItems } from "./lib/todo.js";
@@ -28,7 +29,7 @@ import { updateNoticeAnalysis } from "./lib/noticeOps.js";
 import { parseOne } from "./lib/parseOne.js";
 import { splitNotices } from "./lib/splitNotices.js";
 import { checkModeMismatch } from "./lib/modeGuard.js";
-import { buildSampleNotices } from "./lib/sampleNotices.js";
+import { buildSampleNotices, FIXED_DEMO_CASE } from "./lib/sampleNotices.js";
 import ItemsPanel from "./components/ItemsPanel";
 import DuplicateDialog from "./components/DuplicateDialog";
 import { buildItems } from "./lib/noticeItems.js";
@@ -568,6 +569,9 @@ export default function Home() {
       // 存下当时的发布日期，老通知补事项时按它换算，空串就是没填
       publishedAt: publishedAt || "",
       deadlineDate: deadlineDate ? deadlineDate.getTime() : null,
+      history: Array.isArray(analysis.correctionHistory)
+        ? analysis.correctionHistory
+        : [],
       savedAt: Date.now(),
     };
     setNotices((prev) => [notice, ...prev]);
@@ -667,51 +671,36 @@ export default function Home() {
     }
   }
 
-  // 就地修改事项里的某个字段，目前支持日期和地点。
-  // 改完状态算正常并在这个字段上打手动标记，免得被判成待确认或存疑。
+  // 五类事项字段共用同一纠正函数。每次真实变化都留下前后值、时间和原文依据，
+  // 已保存通知写 history，草稿先写 correctionHistory，保存时迁入通知历史。
   function handleEditItemField(index, fieldKey, nextValue) {
-    function apply(analysisObj) {
-      if (!analysisObj) return analysisObj;
-      const list = (analysisObj.items || []).slice();
-      if (!list[index]) return analysisObj;
-      const target = { ...list[index] };
-
-      if (fieldKey === "date") {
-        target.date = nextValue;
-        target.status = {
-          ...(target.status || {}),
-          date: nextValue ? "ok" : "not_mentioned",
-        };
-      } else if (fieldKey === "location") {
-        target.location = nextValue;
-        target.status = {
-          ...(target.status || {}),
-          location: nextValue ? "ok" : "not_mentioned",
-        };
-      }
-
-      target._manualFields = {
-        ...(target._manualFields || {}),
-        [fieldKey]: true,
-      };
-
-      list[index] = target;
-      return { ...analysisObj, items: list };
-    }
-
     if (selectedId) {
       setNotices((prev) =>
-        prev.map((n) =>
-          n.id === selectedId
-            ? (() => {
-                const next = apply(n.analysis);
-                return { ...n, items: next.items, analysis: next };
-              })()
-            : n
-        )
+        prev.map((n) => {
+          if (n.id !== selectedId) return n;
+          const result = applyItemCorrection(n.analysis, index, fieldKey, nextValue);
+          if (!result.ok || result.unchanged) return n;
+          const history = Array.isArray(n.history) ? n.history.slice() : [];
+          if (result.record) history.push(result.record);
+          return {
+            ...n,
+            source: "手动修正",
+            items: result.analysis.items,
+            analysis: result.analysis,
+            history,
+          };
+        })
       );
     } else {
-      setAnalysis((prev) => (prev ? { ...apply(prev), _source: "manual" } : prev));
+      setAnalysis((prev) => {
+        const result = applyItemCorrection(prev, index, fieldKey, nextValue);
+        if (!result.ok || result.unchanged) return prev;
+        const history = Array.isArray(prev.correctionHistory)
+          ? prev.correctionHistory.slice()
+          : [];
+        if (result.record) history.push(result.record);
+        return { ...result.analysis, correctionHistory: history };
+      });
     }
   }
 
@@ -777,6 +766,20 @@ export default function Home() {
     setAnalysis(null);
     setWarningCandidate(null);
     setWarningDismissed(false);
+  }
+
+  function handleLoadDemoCase() {
+    setInputMode("single");
+    setBatchResults([]);
+    setSplitDialog({ open: false, items: [], reason: "" });
+    setSelectedId(null);
+    setAnalysis(null);
+    setNoticeText(FIXED_DEMO_CASE.text);
+    setPublishedAt(FIXED_DEMO_CASE.publishedAt);
+    setDirty(false);
+    setAllowDuplicate(false);
+    setView("notices");
+    setShowNew(true);
   }
 
   function handleLoadSamples() {
@@ -1053,7 +1056,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-100">
+    <div className="flex h-screen flex-col overflow-hidden bg-slate-100 lg:flex-row">
       <SideNav
         view={view}
         onViewChange={setView}
@@ -1063,7 +1066,7 @@ export default function Home() {
         onFocusStat={handleFocusStat}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <AppHeader
           title={headerTitle}
           subtitle={"一共 " + notices.length + " 条通知"}
@@ -1075,13 +1078,22 @@ export default function Home() {
           }
           onOpenShare={() => setShowShare(true)}
           right={
-            <button
-              type="button"
-              onClick={handleLoadSamples}
-              className="inline-flex h-9 items-center rounded-[10px] border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#0F172A] transition-colors duration-200 ease-out hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 motion-reduce:transition-none"
-            >
-              载入示例通知
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleLoadDemoCase}
+                className="inline-flex h-9 items-center rounded-[10px] border border-blue-200 bg-blue-50 px-3 text-[13px] font-medium text-blue-700 transition-colors duration-200 ease-out hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 motion-reduce:transition-none"
+              >
+                载入演示案例
+              </button>
+              <button
+                type="button"
+                onClick={handleLoadSamples}
+                className="inline-flex h-9 items-center rounded-[10px] border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#0F172A] transition-colors duration-200 ease-out hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 motion-reduce:transition-none"
+              >
+                示例通知
+              </button>
+            </div>
           }
         />
 
@@ -1137,8 +1149,8 @@ export default function Home() {
           )}
 
           {view === "notices" && (
-            <div className="flex h-full min-h-0">
-              <div className="flex w-[320px] flex-none flex-col overflow-hidden border-r border-slate-200 bg-white">
+            <div className="flex h-full min-h-0 flex-col md:flex-row">
+              <div className="flex h-[180px] w-full flex-none flex-col overflow-hidden border-b border-slate-200 bg-white md:h-full md:w-[280px] md:border-b-0 md:border-r lg:w-[320px]">
                 <NoticeList
                   notices={filtered}
                   selectedId={selectedId}

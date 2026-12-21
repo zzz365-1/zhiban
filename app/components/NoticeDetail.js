@@ -55,7 +55,7 @@ export default function NoticeDetail({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* ---------------- 顶部状态栏 ---------------- */}
-      <div className="flex h-[60px] flex-none items-center justify-between gap-4 border-b border-[#E2E8F0] bg-white px-6">
+      <div className="flex min-h-[60px] flex-none flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 py-3 lg:h-[60px] lg:flex-nowrap lg:gap-4 lg:px-6 lg:py-0">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex-none">
             <StatusPill status={status} />
@@ -75,7 +75,7 @@ export default function NoticeDetail({
           </div>
         </div>
 
-        <div className="flex flex-none items-center gap-2">
+        <div className="flex flex-none flex-wrap items-center gap-2">
           {dirty ? (
             <span className="text-[12px] text-amber-600">
               内容已修改，待重新解析

@@ -326,7 +326,7 @@ export default function AnalysisPanel({
                         onClick={() => startEdit(field)}
                         title="编辑"
                         aria-label="编辑"
-                        className="text-slate-400 opacity-0 transition-opacity hover:text-blue-600 group-hover:opacity-100"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 transition-opacity hover:bg-blue-50 hover:text-blue-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 md:opacity-0 md:group-hover:opacity-100"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -436,8 +436,12 @@ export default function AnalysisPanel({
               />
               <PatchHistory
                 history={
-                  selectedNotice && Array.isArray(selectedNotice.history)
-                    ? selectedNotice.history
+                  selectedNotice
+                    ? Array.isArray(selectedNotice.history)
+                      ? selectedNotice.history
+                      : []
+                    : Array.isArray(analysis.correctionHistory)
+                    ? analysis.correctionHistory
                     : []
                 }
                 onLocate={onFieldClick}

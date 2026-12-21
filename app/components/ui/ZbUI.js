@@ -352,7 +352,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-slate-400 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/45 motion-reduce:transition-none"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-slate-400 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/45 motion-reduce:transition-none"
           >
             <IconX size={16} />
           </button>

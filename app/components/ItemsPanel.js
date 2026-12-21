@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { statusLabel } from "../lib/noticeItems.js";
 import { NO_TIME_NOTE } from "../lib/deadline.js";
+import { materialNames, normalizeCorrectionValue } from "../lib/correction.js";
 
 const PROGRESS_OPTIONS = [
   { value: "待办理", label: "待办理" },
@@ -49,6 +50,15 @@ function StatusTag({ status }) {
   );
 }
 
+function ManualTag({ show }) {
+  if (!show) return null;
+  return (
+    <span className="ml-1 rounded bg-emerald-50 px-1 py-0.5 text-[10px] text-emerald-700">
+      人工修正
+    </span>
+  );
+}
+
 function FieldLine({
   index,
   value,
@@ -59,10 +69,12 @@ function FieldLine({
   fieldKey,
   quote,
   onEditField,
+  manual = false,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
 
   const empty = value === null || value === undefined || value === "";
   const text = empty
@@ -83,56 +95,69 @@ function FieldLine({
   function startEdit() {
     setEditing(true);
     setDraft(empty ? "" : text);
+    setError("");
   }
 
   function cancelEdit() {
     setEditing(false);
     setDraft("");
+    setError("");
   }
 
   function commitEdit() {
-    const next = draft.trim();
-    if (onEditField) onEditField(index, fieldKey, next === "" ? null : next);
+    const normalized = normalizeCorrectionValue(fieldKey, draft);
+    if (!normalized.ok) {
+      setError(normalized.error);
+      return;
+    }
+    if (onEditField) onEditField(index, fieldKey, normalized.value);
     setEditing(false);
+    setError("");
   }
 
   if (editing) {
+    const fieldLabel = fieldKey === "name" ? "名称" : fieldKey === "location" ? "地点" : fieldKey;
     return (
-      <span className="inline-flex items-center gap-1">
-        <input
-          type="text"
-          value={draft}
-          autoFocus
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              commitEdit();
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              cancelEdit();
-            }
-          }}
-          className="w-40 rounded border border-blue-300 px-1.5 py-0.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-        />
-        <button
-          type="button"
-          onClick={commitEdit}
-          title="保存"
-          aria-label="保存"
-          className="text-green-600 hover:text-green-700"
-        >
-          ✓
-        </button>
-        <button
-          type="button"
-          onClick={cancelEdit}
-          title="取消"
-          aria-label="取消"
-          className="text-slate-400 hover:text-slate-600"
-        >
-          ×
-        </button>
+      <span className="inline-flex max-w-full flex-col items-start gap-1">
+        <span className="inline-flex max-w-full items-center gap-1">
+          <input
+            type="text"
+            value={draft}
+            autoFocus
+            aria-label={"事项" + (index + 1) + fieldLabel + "输入"}
+            aria-invalid={error ? "true" : undefined}
+            onChange={(e) => { setDraft(e.target.value); setError(""); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitEdit();
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                cancelEdit();
+              }
+            }}
+            className="w-56 max-w-full rounded border border-blue-300 px-2 py-1.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+          />
+          <button
+            type="button"
+            onClick={commitEdit}
+            title="保存"
+            aria-label={"保存事项" + (index + 1) + fieldLabel}
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-green-600 hover:bg-green-50 hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          >
+            ✓
+          </button>
+          <button
+            type="button"
+            onClick={cancelEdit}
+            title="取消"
+            aria-label={"取消事项" + (index + 1) + fieldLabel}
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-slate-50 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          >
+            ×
+          </button>
+        </span>
+        {error ? <span className="text-[11px] text-red-600">{error}</span> : null}
       </span>
     );
   }
@@ -153,11 +178,13 @@ function FieldLine({
         {text}
       </span>
       <StatusTag status={status} />
+      <ManualTag show={manual} />
       {onEditField && (
         <button
           type="button"
           onClick={startEdit}
-          className="ml-1 text-[10px] text-blue-500 hover:text-blue-700"
+          aria-label={"修改事项" + (index + 1) + (fieldKey === "name" ? "名称" : fieldKey === "location" ? "地点" : fieldKey)}
+          className="ml-1 inline-flex min-h-8 items-center rounded px-2 text-[11px] text-blue-600 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
         >
           修改
         </button>
@@ -181,32 +208,26 @@ function TimeHeadline({
   manualFields,
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editingField, setEditingField] = useState(null);
   const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
 
-  // 只有同学自己补的结束时间才单独标出来；通知原文写了 endTime 的不带这个来源，不显示
   const userEndTime =
     item.endTimeSource === "user" && item.endTime ? item.endTime : "";
-
   const parts = [];
   if (item.timeTypeLabel) parts.push(item.timeTypeLabel);
   if (item.date) parts.push(item.date);
   if (item.time) parts.push(item.time);
-  // 日期有了、时刻原文没写：补一句说明，不显示成空白也不像漏抽
   if (!item.time && item.date) parts.push(NO_TIME_NOTE);
-  // 通知规定的开始时间和自行补充的结束时间之间加强分隔，别混成一句
   if (userEndTime) parts.push("至");
 
   const span =
-    (fields.date && typeof fields.date.start === "number" && fields.date) ||
-    (fields.time && typeof fields.time.start === "number" && fields.time) ||
+    (!manualFields?.date && fields.date && typeof fields.date.start === "number" && fields.date) ||
+    (!manualFields?.time && fields.time && typeof fields.time.start === "number" && fields.time) ||
     null;
-
   const quote =
     fieldQuote(fields, "date", manualFields) ||
     fieldQuote(fields, "time", manualFields);
-
-  const text = parts.join(" ");
   const tagStatus =
     item.date || item.time
       ? status.date === "failed" || status.time === "failed"
@@ -216,106 +237,120 @@ function TimeHeadline({
         : null
       : status.date || status.time;
 
-  function handleTextClick() {
-    if (span && onLocate) {
-      onLocate({ start: span.start, end: span.end });
-      if (quote) setExpanded((e) => !e);
-    }
+  function startEdit(fieldKey) {
+    setEditingField(fieldKey);
+    setDraft(item[fieldKey] ? String(item[fieldKey]) : "");
+    setError("");
+  }
+
+  function cancelEdit() {
+    setEditingField(null);
+    setDraft("");
+    setError("");
   }
 
   function commitEdit() {
-    const next = draft.trim();
-    if (onEditField && next !== "") onEditField(index, "date", next);
-    setEditing(false);
+    const normalized = normalizeCorrectionValue(editingField, draft);
+    if (!normalized.ok) {
+      setError(normalized.error);
+      return;
+    }
+    if (onEditField) onEditField(index, editingField, normalized.value);
+    cancelEdit();
   }
 
-  if (editing) {
+  if (editingField) {
+    const label = editingField === "date" ? "日期" : "时间";
     return (
-      <span className="inline-flex items-center gap-1">
-        <input
-          type="text"
-          value={draft}
-          autoFocus
-          placeholder="如 2026年11月6日"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              commitEdit();
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              setEditing(false);
-            }
-          }}
-          className="w-44 rounded border border-blue-300 px-1.5 py-0.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-        />
-        <button
-          type="button"
-          onClick={commitEdit}
-          title="保存"
-          aria-label="保存"
-          className="text-green-600 hover:text-green-700"
-        >
-          ✓
-        </button>
-        <button
-          type="button"
-          onClick={() => setEditing(false)}
-          title="取消"
-          aria-label="取消"
-          className="text-slate-400 hover:text-slate-600"
-        >
-          ×
-        </button>
+      <span className="inline-flex max-w-full flex-col items-start gap-1">
+        <span className="inline-flex max-w-full items-center gap-1">
+          <input
+            type="text"
+            value={draft}
+            autoFocus
+            aria-label={"事项" + (index + 1) + label + "输入"}
+            aria-invalid={error ? "true" : undefined}
+            placeholder={editingField === "date" ? "如 2027年1月12日" : "如 15:00"}
+            onChange={(e) => { setDraft(e.target.value); setError(""); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitEdit();
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                cancelEdit();
+              }
+            }}
+            className="w-48 max-w-full rounded border border-blue-300 px-2 py-1.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+          />
+          <button
+            type="button"
+            onClick={commitEdit}
+            aria-label={"保存事项" + (index + 1) + label}
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-green-600 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          >
+            ✓
+          </button>
+          <button
+            type="button"
+            onClick={cancelEdit}
+            aria-label={"取消事项" + (index + 1) + label}
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          >
+            ×
+          </button>
+        </span>
+        {error ? <span className="text-[11px] text-red-600">{error}</span> : null}
       </span>
-    );
-  }
-
-  if (parts.length === 0) {
-    return (
-      <>
-        <span className="text-slate-400">原文未提及</span>
-        <StatusTag status={status.date || status.time} />
-      </>
     );
   }
 
   return (
     <>
       <span
-        onClick={handleTextClick}
-        className={
-          span
-            ? "cursor-pointer underline decoration-dotted underline-offset-2 hover:opacity-80"
-            : ""
-        }
+        onClick={() => {
+          if (span && onLocate) {
+            onLocate({ start: span.start, end: span.end });
+            if (quote) setExpanded((value) => !value);
+          }
+        }}
+        className={span ? "cursor-pointer underline decoration-dotted underline-offset-2 hover:opacity-80" : parts.length === 0 ? "text-slate-400" : ""}
         title={span ? "跳转到原文" : undefined}
       >
-        {text}
+        {parts.length > 0 ? parts.join(" ") : "原文未提及"}
       </span>
-      {userEndTime && (
+      {userEndTime ? (
         <span className="ml-1 rounded bg-slate-100 px-1 py-0.5 text-[10px] font-normal text-slate-500">
           自行补充 {userEndTime}
         </span>
-      )}
+      ) : null}
       <StatusTag status={tagStatus} />
-      {onEditField && (
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(true);
-            setDraft(item.date ? String(item.date) : "");
-          }}
-          className="ml-1 text-[10px] text-blue-500 hover:text-blue-700"
-        >
-          修改
-        </button>
-      )}
-      {expanded && quote && (
-        <div className="mt-1 rounded bg-slate-50 px-1.5 py-1 text-[11px] leading-relaxed text-slate-500">
+      <ManualTag show={Boolean(manualFields?.date || manualFields?.time)} />
+      {onEditField ? (
+        <span className="ml-1 inline-flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => startEdit("date")}
+            aria-label={"修改事项" + (index + 1) + "日期"}
+            className="inline-flex min-h-8 items-center rounded px-2 text-[11px] text-blue-600 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          >
+            改日期
+          </button>
+          <button
+            type="button"
+            onClick={() => startEdit("time")}
+            aria-label={"修改事项" + (index + 1) + "时间"}
+            className="inline-flex min-h-8 items-center rounded px-2 text-[11px] text-blue-600 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          >
+            改时间
+          </button>
+        </span>
+      ) : null}
+      {expanded && quote ? (
+        <span className="mt-1 block rounded bg-slate-50 px-1.5 py-1 text-[11px] leading-relaxed text-slate-500">
           依据：{quote}
-        </div>
-      )}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -345,12 +380,12 @@ function MaterialChecklist({ materials, onChange, justReadyKey, index }) {
         const key = String(index) + "-" + String(i);
         return (
           <li key={i}>
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs text-slate-700">
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={(e) => onChange(i, e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-200"
+                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-200"
               />
               <span className={checked ? "text-slate-400 line-through" : ""}>
                 {m && m.name ? m.name : "未命名材料"}
@@ -379,6 +414,9 @@ export default function ItemsPanel({
 }) {
   // 最近一次刚被勾上的材料标识，事项序号加材料序号，用于短暂显示已准备
   const [justReadyKey, setJustReadyKey] = useState(null);
+  const [materialEditingIndex, setMaterialEditingIndex] = useState(null);
+  const [materialDraft, setMaterialDraft] = useState("");
+  const [materialError, setMaterialError] = useState("");
   const readyTimerRef = useRef(null);
 
   useEffect(() => {
@@ -394,6 +432,28 @@ export default function ItemsPanel({
       setJustReadyKey(null);
       readyTimerRef.current = null;
     }, 1200);
+  }
+
+  function startMaterialEdit(index, materials) {
+    setMaterialEditingIndex(index);
+    setMaterialDraft(materialNames(materials).join("、"));
+    setMaterialError("");
+  }
+
+  function cancelMaterialEdit() {
+    setMaterialEditingIndex(null);
+    setMaterialDraft("");
+    setMaterialError("");
+  }
+
+  function commitMaterialEdit(index) {
+    const normalized = normalizeCorrectionValue("materials", materialDraft);
+    if (!normalized.ok) {
+      setMaterialError(normalized.error);
+      return;
+    }
+    if (onEditField) onEditField(index, "materials", normalized.value);
+    cancelMaterialEdit();
   }
 
   if (!items || items.length === 0) {
@@ -436,7 +496,17 @@ export default function ItemsPanel({
                 <div className="rounded-lg border border-slate-200 bg-white p-3">
                   {/* 第一显眼：事项名称 */}
                   <h3 className="text-base font-semibold leading-snug text-slate-900">
-                    {item.name || "未命名事项"}
+                    <FieldLine
+                      index={index}
+                      value={item.name}
+                      evidence={fields.name}
+                      onLocate={onLocate}
+                      emptyLabel="未命名事项"
+                      fieldKey="name"
+                      quote={fieldQuote(fields, "name", item._manualFields)}
+                      onEditField={onEditField}
+                      manual={Boolean(item._manualFields?.name)}
+                    />
                     {anyFieldNeedsAttention(item) && (
                       <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[10px] font-medium text-amber-700">
                         待确认
@@ -470,15 +540,68 @@ export default function ItemsPanel({
                       fieldKey="location"
                       quote={fieldQuote(fields, "location", item._manualFields)}
                       onEditField={onEditField}
+                      manual={Boolean(item._manualFields?.location)}
                     />
                   </p>
 
-                  {/* 材料区：通知里要求的 */}
+                  {/* 材料区：抽取值可以人工纠正，同名材料保留准备状态 */}
                   <div className="mt-2 border-t border-slate-100 pt-2">
-                    <p className="text-[11px] font-medium text-slate-500">
-                      通知要求
-                    </p>
-                    {hasMaterials ? (
+                    <div className="flex min-h-8 items-center gap-1">
+                      <p className="text-[11px] font-medium text-slate-500">通知要求</p>
+                      <StatusTag status={status.materials} />
+                      <ManualTag show={Boolean(item._manualFields?.materials)} />
+                      {onEditField && materialEditingIndex !== index ? (
+                        <button
+                          type="button"
+                          onClick={() => startMaterialEdit(index, materials)}
+                          aria-label={"修改事项" + (index + 1) + "材料"}
+                          className="ml-1 inline-flex min-h-8 items-center rounded px-2 text-[11px] text-blue-600 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                        >
+                          修改材料
+                        </button>
+                      ) : null}
+                    </div>
+                    {materialEditingIndex === index ? (
+                      <div className="mt-1">
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={materialDraft}
+                            autoFocus
+                            aria-label={"事项" + (index + 1) + "材料输入"}
+                            placeholder="多项材料用顿号分隔"
+                            onChange={(e) => { setMaterialDraft(e.target.value); setMaterialError(""); }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                commitMaterialEdit(index);
+                              } else if (e.key === "Escape") {
+                                e.preventDefault();
+                                cancelMaterialEdit();
+                              }
+                            }}
+                            className="min-w-0 flex-1 rounded border border-blue-300 px-2 py-1.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => commitMaterialEdit(index)}
+                            aria-label={"保存事项" + (index + 1) + "材料"}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded text-green-600 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                          >
+                            ✓
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelMaterialEdit}
+                            aria-label={"取消事项" + (index + 1) + "材料"}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                          >
+                            ×
+                          </button>
+                        </div>
+                        {materialError ? <p className="mt-1 text-[11px] text-red-600">{materialError}</p> : null}
+                      </div>
+                    ) : hasMaterials ? (
                       <MaterialChecklist
                         materials={materials}
                         onChange={(mi, ready) => {
@@ -491,10 +614,7 @@ export default function ItemsPanel({
                         index={index}
                       />
                     ) : (
-                      <p className="mt-1 text-xs text-slate-400">
-                        这类事不用交材料
-                        <StatusTag status={status.materials} />
-                      </p>
+                      <p className="mt-1 text-xs text-slate-400">这类事不用交材料</p>
                     )}
                   </div>
 
@@ -531,7 +651,7 @@ export default function ItemsPanel({
                           onProgressChange(index, done ? "待办理" : "已办理");
                         }
                       }}
-                      className={`rounded-md px-3 py-1 text-xs font-medium ${
+                      className={`min-h-9 rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
                         done
                           ? "bg-green-600 text-white hover:bg-green-700"
                           : "bg-blue-600 text-white hover:bg-blue-700"
@@ -547,7 +667,7 @@ export default function ItemsPanel({
                         if (onCompleteToggle) onCompleteToggle(index, next);
                         else if (onProgressChange) onProgressChange(index, next);
                       }}
-                      className={`rounded-md px-2 py-1 text-[11px] ${
+                      className={`min-h-9 rounded-md px-3 py-1.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
                         progress === "无需办理"
                           ? "border border-slate-300 bg-slate-100 text-slate-600"
                           : "border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"

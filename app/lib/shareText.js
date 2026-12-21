@@ -138,7 +138,19 @@ export function buildCompletionLog(notices) {
           String(d.getMinutes()).padStart(2, "0");
       }
       const evidence = item.completedEvidence || "原文依据未记录";
-      rows.push("- " + name + "｜" + title + "｜完成于 " + stamp + "｜依据：" + evidence);
+      const details = [];
+      const schedule = [item.date, item.time].filter(Boolean).join(" ");
+      if (schedule) details.push("事项时间：" + schedule);
+      if (item.location) details.push("地点：" + item.location);
+      const materials = Array.isArray(item.materials)
+        ? item.materials.map((m) => typeof m === "string" ? m : m && m.name).filter(Boolean)
+        : [];
+      if (materials.length > 0) details.push("材料：" + materials.join("、"));
+      rows.push(
+        "- " + name + "｜" + title + "｜完成于 " + stamp +
+        (details.length > 0 ? "｜" + details.join("｜") : "") +
+        "｜依据：" + evidence
+      );
     }
   }
   if (rows.length === 0) return "【知办】暂无已办结事项";

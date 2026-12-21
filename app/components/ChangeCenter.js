@@ -13,6 +13,7 @@ import {
 } from "./ui/Icons.js";
 
 const FIELD_LABELS = {
+  name: "事项名称",
   date: "日期",
   time: "时间",
   location: "地点",
@@ -96,7 +97,7 @@ export default function ChangeCenter({
         <div className="min-w-0">
           <h1 className="text-[24px] font-bold text-[#0F172A]">变更记录</h1>
           <p className="mt-1 text-[12px] leading-relaxed text-[#64748B]">
-            这里汇总每条通知被补充通知改过的地方，前后是什么，依据是哪句话。
+            这里汇总补充通知带来的变化和人工纠正记录，前后是什么，依据是哪句话。
           </p>
         </div>
         <div className="flex-none">
@@ -267,6 +268,7 @@ export default function ChangeCenter({
                               >
                                 <div className="text-[12px] font-medium text-[#64748B]">
                                   {fieldLabel(change.field)}
+                                  {change.itemName ? "｜" + change.itemName : ""}
                                 </div>
                                 <div className="mt-1 flex items-center gap-2">
                                   <div className="min-w-0 rounded-[6px] bg-slate-100 px-2 py-1">

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 // 赛事数据区：展示可当场复现的实测数字。
 // 数字来源均为本机 npm run 命令，口径写死在下面，禁止四舍五入或混用口径。
 // 这是本地规则路径（无需密钥）的结果，模型路径不在评测范围内。
@@ -44,25 +46,47 @@ const METRICS = [
 ];
 
 export default function MetricsPanel() {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <section className="mb-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="whitespace-nowrap text-[15px] font-semibold text-[#0F172A]">赛事数据 · 可当场复现</h2>
-        <span className="text-[11px] text-slate-400">本地规则路径，无需密钥</span>
+    <section className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-[14px] font-semibold text-[#0F172A]">真实验证数据</h2>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+            30 / 30 跑通，开发集 21 / 30 全对，独立组 6 / 24
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="metrics-details"
+          onClick={() => setExpanded((value) => !value)}
+          className="inline-flex min-h-9 items-center rounded-[8px] border border-slate-200 bg-white px-3 text-[12px] text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+        >
+          {expanded ? "收起验证数据" : "查看验证数据"}
+        </button>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {METRICS.map((m) => (
-          <div key={m.label} className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
-            <div className="whitespace-nowrap text-[19px] font-semibold tabular-nums text-[#2563EB]">{m.value}</div>
-            <div className="mt-0.5 text-[12px] font-medium text-slate-700">{m.label}</div>
-            <div className="mt-1 text-[10px] leading-snug text-slate-500">{m.note}</div>
-            <div className="mt-1 font-mono text-[10px] text-slate-400">{m.cmd}</div>
+      {expanded ? (
+        <div id="metrics-details" className="mt-3">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="text-[11px] font-medium text-slate-500">赛事数据 · 可当场复现</span>
+            <span className="text-[11px] text-slate-400">本地规则路径，无需密钥</span>
           </div>
-        ))}
-      </div>
-      <p className="mt-2 text-[10px] leading-snug text-slate-400">
-        以上为本地规则路径实测，模型路径需使用者自备密钥，不在本评测范围内。
-      </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {METRICS.map((m) => (
+              <div key={m.label} className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2">
+                <div className="whitespace-nowrap text-[19px] font-semibold tabular-nums text-[#2563EB]">{m.value}</div>
+                <div className="mt-0.5 text-[12px] font-medium text-slate-700">{m.label}</div>
+                <div className="mt-1 text-[10px] leading-snug text-slate-500">{m.note}</div>
+                <div className="mt-1 break-all font-mono text-[10px] text-slate-400">{m.cmd}</div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[10px] leading-snug text-slate-400">
+            以上为本地规则路径实测，模型路径需使用者自备密钥，不在本评测范围内。
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }

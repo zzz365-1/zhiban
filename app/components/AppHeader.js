@@ -24,7 +24,7 @@ export default function AppHeader({
   onOpenShare,
 }) {
   return (
-    <header className="flex h-[60px] flex-none items-center justify-between gap-4 border-b border-[#E2E8F0] bg-white px-6">
+    <header className="flex min-h-[60px] flex-none flex-col justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 py-3 lg:h-[60px] lg:flex-row lg:items-center lg:px-6 lg:py-0">
       {/* 左侧标题 */}
       <div className="min-w-0">
         <div className="truncate text-[16px] font-bold leading-tight text-[#0F172A]">
@@ -38,9 +38,9 @@ export default function AppHeader({
       </div>
 
       {/* 右侧操作 */}
-      <div className="flex flex-none items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-none lg:flex-nowrap lg:gap-3">
         {/* 搜索框 */}
-        <div className="relative w-[240px]">
+        <div className="relative w-full min-w-[180px] flex-1 sm:w-[240px] sm:flex-none">
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]">
             <IconSearch size={16} />
           </span>

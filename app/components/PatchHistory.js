@@ -25,6 +25,7 @@ import { useState } from "react";
 
 // 字段键名 → 中文显示名。日期 / 时间 / 地点 / 材料 / 取消按约定翻译。
 const FIELD_LABELS = {
+  name: "事项名称",
   date: "日期",
   deadline: "日期",
   time: "时间",
@@ -98,6 +99,9 @@ export default function PatchHistory({ history, onLocate }) {
                         <span className="font-medium text-slate-500">
                           {fieldLabel(change.field)}
                         </span>
+                        {change.itemName ? (
+                          <span className="ml-1 text-slate-400">｜{change.itemName}</span>
+                        ) : null}
                         {"：从 "}
                         <span className="text-slate-400 line-through">
                           {change.from || "（空）"}

@@ -52,10 +52,10 @@ export default function SideNav({
   return (
     <nav
       aria-label="主导航"
-      className="flex h-full w-[248px] flex-none flex-col bg-[#0F172A] text-white"
+      className="flex h-auto w-full flex-none flex-col bg-[#0F172A] text-white lg:h-full lg:w-[248px]"
     >
       {/* 品牌区 */}
-      <div className="flex items-center gap-3 px-5 py-5">
+      <div className="flex items-center gap-3 px-4 pb-2 pt-3 lg:px-5 lg:py-5">
         <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[10px] bg-[#2563EB] text-[13px] font-bold text-white">
           知办
         </div>
@@ -63,14 +63,14 @@ export default function SideNav({
           <div className="text-[15px] font-bold leading-tight text-white">
             知办
           </div>
-          <div className="mt-0.5 text-[11px] leading-tight text-white/55">
+          <div className="mt-0.5 hidden text-[11px] leading-tight text-white/55 sm:block">
             把校园事务变成能核对的办理路线
           </div>
         </div>
       </div>
 
       {/* 新增通知 */}
-      <div className="px-4">
+      <div className="px-4 pb-2 lg:px-4 lg:pb-0">
         <button
           type="button"
           onClick={onCreate}
@@ -82,10 +82,10 @@ export default function SideNav({
       </div>
 
       {/* 分割线 */}
-      <div className="mx-4 mt-4 h-px bg-white/10" aria-hidden="true" />
+      <div className="mx-4 mt-4 hidden h-px bg-white/10 lg:block" aria-hidden="true" />
 
       {/* 导航项 */}
-      <div className="mt-2 flex flex-col gap-1 px-2">
+      <div className="mt-0 flex gap-1 overflow-x-auto px-2 pb-2 lg:mt-2 lg:flex-col lg:overflow-visible lg:pb-0">
         {NAV_ITEMS.map(({ key, label, Icon, badge }) => {
           const active = view === key;
           const badgeText = badge ? formatCount(safeCounts[badge]) : null;
@@ -96,7 +96,7 @@ export default function SideNav({
               onClick={() => handleView(key)}
               aria-current={active ? "page" : undefined}
               className={[
-                "relative flex h-10 w-full items-center gap-2.5 rounded-[8px] px-3 text-[13px] transition-[background-color,color] duration-200 ease-out motion-reduce:transition-none",
+                "relative flex h-10 w-auto flex-none items-center gap-2 whitespace-nowrap rounded-[8px] px-3 text-[13px] transition-[background-color,color] duration-200 ease-out motion-reduce:transition-none lg:w-full lg:gap-2.5",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50",
                 active
                   ? "bg-white/12 font-semibold text-white"
@@ -122,7 +122,7 @@ export default function SideNav({
       </div>
 
       {/* 统计区 */}
-      <div className="mt-6 px-4">
+      <div className="mt-6 hidden px-4 lg:block">
         <div className="mb-1 text-[11px] font-medium text-white/45">
           需要关注
         </div>
@@ -150,7 +150,7 @@ export default function SideNav({
       </div>
 
       {/* 返回欢迎页 */}
-      <div className="mt-auto px-4 pb-4 pt-4">
+      <div className="mt-auto hidden px-4 pb-4 pt-4 lg:block">
         <button
           type="button"
           onClick={onBackWelcome}
