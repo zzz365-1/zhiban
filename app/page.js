@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import SideNav from "./components/SideNav";
 import AppHeader from "./components/AppHeader";
 import CompletionConfirmDialog from "./components/CompletionConfirmDialog";
+import DemoGuide from "./components/DemoGuide";
 import WorkspaceOverview, { itemKey } from "./components/WorkspaceOverview";
 import MetricsPanel from "./components/MetricsPanel";
 import MainChainBoundary from "./components/MainChainBoundary";
@@ -21,6 +22,7 @@ import MultiResultPanel from "./components/MultiResultPanel";
 import { buildDeadlineDate } from "./lib/deadline.js";
 import { applyCompletionProgress } from "./lib/completion.js";
 import { applyItemCorrection } from "./lib/correction.js";
+import { PENDING_DEMO_KEY } from "./lib/demoGuide.js";
 import { getNoticeDetailStatus } from "./lib/detailStatus.js";
 import { getNoticeTitle } from "./lib/shareText.js";
 import { getTodoItems } from "./lib/todo.js";
@@ -183,6 +185,7 @@ export default function Home() {
   // 办理前确认：两个办结入口都先落到这里，三项确认齐全后才写办结证据。
   const [completionCandidate, setCompletionCandidate] = useState(null);
   const [completionChecks, setCompletionChecks] = useState({});
+  const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
     try {
@@ -204,6 +207,19 @@ export default function Home() {
       console.warn("读取欢迎页标记失败：", e);
     }
   }, []);
+
+  // 欢迎页教程结束后如果选择演示案例，进入工作台时自动填好原文并打开新增通知弹窗。
+  useEffect(() => {
+    if (!hydrated) return;
+    let pending = false;
+    try {
+      pending = localStorage.getItem(PENDING_DEMO_KEY) === "1";
+      if (pending) localStorage.removeItem(PENDING_DEMO_KEY);
+    } catch (e) {
+      pending = false;
+    }
+    if (pending) handleLoadDemoCase();
+  }, [hydrated]);
 
   // 没看过欢迎页的先送去欢迎页，别让他们直接闪到工作台
   useEffect(() => {
@@ -1181,6 +1197,7 @@ export default function Home() {
             setCategoryFilter(v === "all" ? "全部" : v)
           }
           onOpenShare={() => setShowShare(true)}
+          onOpenGuide={() => setShowGuide(true)}
           right={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -1426,6 +1443,13 @@ export default function Home() {
           onClose={() => setShowShare(false)}
         />
       )}
+
+      <DemoGuide
+        open={showGuide}
+        onClose={() => setShowGuide(false)}
+        onFinish={() => setShowGuide(false)}
+        finishLabel="完成教程"
+      />
 
       <CompletionConfirmDialog
         open={Boolean(completionCandidate)}

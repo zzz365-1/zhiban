@@ -31,6 +31,7 @@
     "test:completion": "node scripts/test-completion.mjs",
     "test:completion-confirm": "node scripts/test-completion-confirm.mjs",
     "test:risk-hints": "node scripts/test-risk-hints.mjs",
+    "test:demo-guide": "node scripts/test-demo-guide.mjs",
     "test:correction": "node scripts/test-correction.mjs",
     "test:detail-status": "node scripts/test-detail-status.mjs",
     "test:real-data-eval": "node scripts/test-real-data-eval.mjs",

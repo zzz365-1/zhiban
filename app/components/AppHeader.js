@@ -22,6 +22,7 @@ export default function AppHeader({
   category,
   onCategoryChange,
   onOpenShare,
+  onOpenGuide,
 }) {
   return (
     <header className="flex min-h-[60px] flex-none flex-col justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 py-3 lg:h-[60px] lg:flex-row lg:items-center lg:px-6 lg:py-0">
@@ -70,7 +71,12 @@ export default function AppHeader({
           ))}
         </select>
 
-        {/* 整理成文字 */}
+        {/* 新手教程与整理成文字 */}
+        {onOpenGuide ? (
+          <Button variant="secondary" size="sm" onClick={onOpenGuide}>
+            新手教程
+          </Button>
+        ) : null}
         <Button variant="secondary" size="sm" onClick={onOpenShare}>
           整理成文字
         </Button>
