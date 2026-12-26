@@ -2,7 +2,7 @@
 // 把一条通知切成若干事项，每个事项自带日期/时间/地点/材料/对象和依据。
 // 原则：拿不准就留空并标原因，绝不猜。
 
-import { extractNotice } from "./extractNotice.js";
+import { extractNotice, isNegatedMaterialItem } from "./extractNotice.js";
 import { buildItemEvidence, normalizeTimePhrase } from "./evidence.js";
 import {
   normalizeChineseDate,
@@ -327,20 +327,32 @@ function cleanMaterialCandidate(value) {
   return name.trim();
 }
 
-function plausibleMaterial(value) {
+function plausibleMaterial(value, opts) {
   const name = cleanMaterialCandidate(value);
   if (!name || name.length > 20) return null;
-  if (!MATERIAL_NAME_SUFFIX.test(name)) return null;
   if (MATERIAL_CONTEXT_BAD.test(name)) return null;
+  const loose = opts && opts.loose === true;
+  if (MATERIAL_NAME_SUFFIX.test(name)) return name;
+  if (!loose) return null;
+  // 【宽松模式：只在显式携带句里启用】
+  // 毛巾 这类短名词不在 MATERIAL_NAME_SUFFIX 里，但明确出现在
+  // 「请携带 X」结构里时可以信。这里只挡两类明确不该进来的残留：
+  //   - 以动作字 着 / 收 开头（「带着X」补词遗留的 着X，「收X」谓语遗留的 收X）
+  //   - 与 action-only 词完全相等（沿用 filterActionOnlyMaterials 的那一组）
+  // 它不是新的通用黑名单，仅仅是 「带着」「收 X」两种已知句式产生的前缀残留。
+  if (new RegExp("^(?:着|收)").test(name)) return null;
+  if (new RegExp("^(?:注册|报名|参加|领取|填写|完成|确认|截止)$").test(name)) {
+    return null;
+  }
   return name;
 }
 
-function sanitizeMaterialList(values) {
+function sanitizeMaterialList(values, opts) {
   const out = [];
   const list = Array.isArray(values) ? values : [];
   for (const value of list) {
     const raw = typeof value === "string" ? value : value?.name;
-    const name = plausibleMaterial(raw);
+    const name = plausibleMaterial(raw, opts);
     if (name && !out.includes(name)) out.push(name);
   }
   return out;
@@ -384,12 +396,17 @@ function inferColloquialMaterial(text) {
       ? match[1] + "本儿"
       : match?.[1];
     const name = match ? plausibleMaterial(raw) : null;
-    if (name) return name;
+    // 【复用总清单的否定判断】这段是口语推断，原先只看「带 + 名词」，
+    // 看不见前面的「不用」。用和 extractNotice 同一份 isNegatedMaterialItem
+    // 对提取出来的名字做一次否定语境核验，判成「不用带」的直接跳过，
+    // 继续试后面的 pattern 和兜底词表（学生证照常能走到）。
+    if (name && !isNegatedMaterialItem(name, s)) return name;
   }
   for (const word of COLLOQUIAL_SIMPLE_MATERIALS) {
-    if (s.includes(word)) return word;
+    if (s.includes(word) && !isNegatedMaterialItem(word, s)) return word;
   }
-  if (/(?:^|[^夹])文件(?:这样|发给|给我|$)/.test(clean)) return "文件";
+  if (/(?:^|[^夹])文件(?:这样|发给|给我|$)/.test(clean) &&
+      !isNegatedMaterialItem("文件", s)) return "文件";
   return null;
 }
 
@@ -1073,11 +1090,37 @@ function buildFallbackItems(text, publishedAt, notice) {
     const locRaw = local.location || null;
     const colloquialKind = classifyColloquialSentence(sentence.text);
     const inferredMaterial = inferColloquialMaterial(sentence.text);
-    const extractedMats = sanitizeMaterialList(local.materials);
-    const formalCarryList = extractedMats.length > 1 && /(?:携带|自备|需带|须带)/.test(sentence.text);
-    const matsRaw = inferredMaterial && !formalCarryList
-      ? [inferredMaterial]
-      : extractedMats;
+    const CARRY_HINT = new RegExp(
+      "(?:携带|自备|需带(?![着上])|须带(?![着上])|请带(?![着上])|另带(?![着上])|带上|带好)"
+    );
+    const hasCarryHint = CARRY_HINT.test(sentence.text);
+    // 【显式携带句走宽松版，其余走严格版】
+    // 「请携带毛巾参加活动」里 extractNotice 已把总清单清成 ["毛巾"]，
+    // 但严格版 plausibleMaterial 只认 MATERIAL_NAME_SUFFIX 后缀，
+    // 毛巾不在词表里被丢掉，事项材料变空。句子明确是「携带 X」时，
+    // 用 loose 版放宽后缀要求的唯一约束（仍挡 MATERIAL_CONTEXT_BAD 与已知脏前缀）。
+    // 其他句子仍用严格版，避免整句放宽影响 43/44 的既断言。
+    const extractedMats = sanitizeMaterialList(
+      local.materials,
+      hasCarryHint ? { loose: true } : undefined
+    );
+
+    // 【来源选择：显式携带句信总清单，口语句信推断】
+    // 与上一版等价，见前文 为什么；此处一行不变。
+    const inferredAllowed =
+      inferredMaterial && !isNegatedMaterialItem(inferredMaterial, sentence.text)
+        ? inferredMaterial
+        : null;
+    let matsRaw;
+    if (extractedMats.length > 0 && hasCarryHint) {
+      matsRaw = extractedMats;
+    } else if (inferredAllowed) {
+      matsRaw = [inferredAllowed];
+    } else if (extractedMats.length > 0) {
+      matsRaw = extractedMats;
+    } else {
+      matsRaw = [];
+    }
 
     const resolvedDate = dateRaw
       ? resolveDateDisplay(String(dateRaw).trim(), publishedAt)
@@ -1237,6 +1280,7 @@ function mergeEventCarryItems(items, text) {
       local = null;
     }
     for (const name of sanitizeMaterialList(local?.materials)) {
+      if (isNegatedMaterialItem(name, sentence.text)) continue;
       if (!carryMaterials.includes(name)) carryMaterials.push(name);
     }
   }

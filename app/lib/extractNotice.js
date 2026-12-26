@@ -1395,7 +1395,7 @@ const NEGATION_BEFORE_RE = new RegExp(
     "(?:提交|报送|上交|递交|携带|附上|提供|上传|交|带)?[ ]*"
 );
 
-function isNegatedMaterialItem(item, text) {
+export function isNegatedMaterialItem(item, text) {
   if (!item) return false;
   // 情形 A：候选本身以否定词开头，如「无需报名」「无需交纸质版」。
   if (NEGATION_LEAD_RE.test(item)) return true;
@@ -1530,7 +1530,7 @@ function cleanMaterialItem(s, sourceText) {
     // 真实踩过坑：请提前带好身份证入场 → 抽出「身份证入场」。
     // 只加这几个明确的到达词，不动泛动作词表。
     const MATERIAL_BOUNDARY = new RegExp(
-      "(?:到|至|前往|送达|送至|交至|交到|交回|提交|报送|上交|递交|完成|进行|入场|进场|到场)"
+      "(?:到|至|前往|送达|送至|交至|交到|交回|提交|报送|上交|递交|完成|进行|入场|进场|到场|参加)"
     );
     const bm = t.match(MATERIAL_BOUNDARY);
     if (bm && bm.index > 0) {
