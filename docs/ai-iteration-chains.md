@@ -529,3 +529,20 @@ PNG 版本为 `docs/process-chain-national.png`。
 | 落位与验收 | `app/lib/extractNotice.js` 与 `app/lib/noticeItems.js` 局部收窄；18 条新增断言含金丝雀、`verify:offline` 44/44、87 条浏览器断言 0 失败、构建 exit 0 |
 
 决策与边界见 `docs/upgrade-decision-2026-12-26-round3.md`。演示视频成片仍对应 `d06252a`，不冒充覆盖本轮代码；本链是独立公网可核的真实开发记录。
+
+---
+
+## 2026-12-26 国赛新增第五条链（134，真实五回合往返）
+
+第四轮独立复评构造的 7 条相邻反例在本机全部复现出误抽或过度删除，针对这些未出现在自测集里的日常说法，现场发起一次新的对话式 AI 协作，不补造任何历史对话。
+
+| 环节 | 事实 |
+| --- | --- |
+| 提示词归档 | `prompts/134-negative-generalization.md`，学生第一人称只叙述实测现象，过 `npm run check:prompt` |
+| 真实会话原文 | `prompts/raw-chains/134-negative-generalization.json`，11 条消息，5 个往返 |
+| 逐轮单回复 | `prompts/raw-chains/replies/` 下 `.ai-out-134.md` 至 `.ai-out-134e.md` 共 5 份原样输出 |
+| 两轮真实红→绿 | 第二回合补丁致 `verify:offline` 40/44 四条报红，不改期望，按真实报错定位 `cutIdx` 换行正则错位、连接词 `还要` 丢失、单字「免」误吃「免冠」与 `NEG_BEFORE_VERB` 末尾多要动词；第五回合按插桩补齐表单结尾路径后全绿 |
+| 本机证伪 AI 归因 | 第一回合 AI 判定 `请带` 未抢在 `带好` 前命中，本机插桩打印 `CARRY_HIT 请带好身份证和学生证` 证伪后更正 |
+| 落位与验收 | `app/lib/extractNotice.js` 四条候选路径统一过出口过滤；28/28 纯函数断言含三条金丝雀、`verify:offline` 44/44、98 条浏览器断言 0 失败、构建 exit 0；订正 `test-negative-material.mjs` 第 5 条漏检旧期望 `["材料"]` 为 `[]` |
+
+决策与诚实边界见 `docs/upgrade-decision-2026-12-26-round4.md`。视频成片仍对应 `d06252a`，本链作为独立公网可核证据，不冒充视频画面已更新。
