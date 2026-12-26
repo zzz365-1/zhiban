@@ -235,6 +235,7 @@ npm run test:round4        # 整轮实测里修掉的五个抽取缺陷
 npm run test:round5        # 通知发布日期入口与相对日期换算
 npm run test:round6        # 字段定位与多通知链路，53 条
 npm run test:round7        # 日期时间、动作命名、时间类型、疑似重复、工作台，132 条
+npm run test:negative-material # 否定语境材料与事项误抽、真材料不回退与金丝雀，18 条
 
 # 交付复核
 npm run coverage           # 两条路径的字段覆盖率实测
@@ -243,8 +244,8 @@ npm run validate:ics       # 日历文件导出校验
 npm run demo:check         # 演示素材自检
 ```
 
-`package.json` 共 48 个 npm 脚本。上面这一节列出的 **43 条是校验命令**：
-其中 42 条离线运行（零网络、零密钥），`check:key` 单独一条用于验证密钥配置、
+`package.json` 共 49 个 npm 脚本。上面这一节列出的 **44 条是校验命令**：
+其中 43 条离线运行（零网络、零密钥），`check:key` 单独一条用于验证密钥配置、
 会发起一次模型请求；其余 5 条是 `dev` / `build` / `start` / `export:ics` / `ui:shot`。
 校验脚本每条都直接 import 生产模块，不存在另写一份「相似实现」的情况。
 相对日期、反幻觉与分轮回归里包含故意写错的金丝雀用例，
@@ -260,6 +261,9 @@ D7 无密钥生产浏览器彩排 20 条断言全过，五阶段失败率 0%，�
 五阶段主链断言增加到 21 条并全部通过。欢迎页与教程新增 10 条纯函数断言和 14 条真实浏览器断言，
 浏览器断言合计 65 条全过。最终 42 条离线命令、生产构建、
 375、768、1280、1920 四种宽度与键盘 Escape 验收全部通过。
+2026-12-26 第三轮升级后现场复跑：`npm run verify:offline` 44/44、
+`npm run test:negative-material` 18/18 含两条金丝雀、五组既有浏览器彩排 75 条加新增 12 条共 87 条断言 0 失败、
+`npm run build` exit 0；决策与核验记录见 `docs/upgrade-decision-2026-12-26-round3.md`。
 
 第六轮的整体验收记录在 `docs/acceptance-2026-11-03.md`，
 48 条评测语料在 `docs/eval-cases.json`，逐条预期、实际与错误原因在 `docs/eval-report.md`。
@@ -290,7 +294,7 @@ zhiban/
 │   ├── layout.js                 # 根布局
 │   └── globals.css               # 视觉规范，主题色、通用类名、动效与减弱动态效果兜底
 ├── scripts/                      # 离线自检、评测与真实浏览器验收脚本
-├── prompts/                      # 提示词归档，172 份，编号到 132，含完整迭代链
+├── prompts/                      # 提示词归档，173 份，编号到 133，含完整迭代链
 ├── docs/                         # 技术文档、评测语料、开发日志、运行截图
 │   ├── journal/                  # 每日开发日志，过程可复现的原始记录
 │   ├── screens/                  # 实际运行截图
@@ -388,9 +392,9 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 想看什么 | 去哪里看 |
 | --- | --- |
 | 每一轮改了什么、为什么改、哪次翻车 | `docs/journal/` 每日日志 |
-| AI 协同的完整提示词与返修往返 | `prompts/` 共 172 份归档，编号 001 到 132 |
-| 四条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（4 份原样会话 + 12 份单轮回复 + 索引） |
-| 四条省赛证据链与三条国赛新增链 | `docs/ai-iteration-chains.md` |
+| AI 协同的完整提示词与返修往返 | `prompts/` 共 173 份归档，编号 001 到 133 |
+| 五条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（5 份原样会话 + 18 份单轮回复 + 索引） |
+| 四条省赛证据链与四条国赛新增链 | `docs/ai-iteration-chains.md` |
 | 七条真实迭代过程的一页总图 | `docs/process-chain-national.svg` 与同名 PNG |
 | 提交演进链路 | `git log --oneline`，逐次提交可核对 |
 | 功能清单（面向评审速览） | `docs/feature-list.md` |
