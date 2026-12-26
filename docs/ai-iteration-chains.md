@@ -546,3 +546,19 @@ PNG 版本为 `docs/process-chain-national.png`。
 | 落位与验收 | `app/lib/extractNotice.js` 四条候选路径统一过出口过滤；28/28 纯函数断言含三条金丝雀、`verify:offline` 44/44、98 条浏览器断言 0 失败、构建 exit 0；订正 `test-negative-material.mjs` 第 5 条漏检旧期望 `["材料"]` 为 `[]` |
 
 决策与诚实边界见 `docs/upgrade-decision-2026-12-26-round4.md`。视频成片仍对应 `d06252a`，本链作为独立公网可核证据，不冒充视频画面已更新。
+
+---
+
+## 2026-12-26 国赛新增第六条链（135，真实四回合往返）
+
+第五轮模拟评审（82.0/100，基线 `0dd8262`）独立复现出事项层材料口径不一致、显式携带物遗漏与 CRLF 干净副本覆盖率 `0/70` 三处可核查问题。针对这三项现场发起一次新的对话式 AI 协作，不补造任何历史对话。
+
+| 环节 | 事实 |
+| --- | --- |
+| 提示词归档 | `prompts/135-material-invariant-and-crlf.md`，学生第一人称只叙述实测现象，过 `npm run check:prompt` |
+| 真实会话原文 | `prompts/raw-chains/135-material-invariant.json`，9 条消息，4 个往返 |
+| 逐轮单回复 | `prompts/raw-chains/replies/` 下 `.ai-out-135.md` 至 `.ai-out-135d.md` 共 4 份原样输出 |
+| 三轮真实红→绿 | 第一回合无条件优先总清单致 `test:accuracy`「请带着虚构课程练习册，收练习册」报红；第二回合来源分流仍被 `请带` 命中 `请带着`，本机插桩打印 `hasCarryHint=true` 后证伪；第三回合负向前瞻排除「带 + 着/上」后全绿；第四回合补八个覆盖率关键数值硬断言 |
+| 落位与验收 | `app/lib/extractNotice.js` 导出 `isNegatedMaterialItem` 并补「参加」动作边界；`app/lib/noticeItems.js` 统一事项层否定出口与显式携带 loose 白名单；`scripts/coverage-report.mjs` 统一行尾并锁死八个数值；`test:material-invariant` 12/12、`test:coverage-crlf` 10/10 含坏实现注入报红、`verify:offline` 46/46、104 条浏览器断言 0 失败、构建 exit 0；订正 `test-negative-material.mjs` 维护通知事项名旧期望 `["待确认办理事项"]` 为 `["提交随身物品"]`，属随材料口径提升的收紧断言 |
+
+决策与诚实边界见 `docs/upgrade-decision-2026-12-26-round5.md`。视频成片仍对应 `d06252a`，本链作为独立公网可核证据，不冒充覆盖视频画面。
