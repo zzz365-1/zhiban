@@ -35,6 +35,8 @@ const NEG_THEN_POS =
   "关于实事的通知\n无需交纸质版，须交报名表。";
 const SUBMIT =
   "关于提交材料的通知\n请提交放弃申请书和身份证复印件。";
+const FIRE_DRILL =
+  "演练定于12月9日下午3点在南区宿舍楼前集合，请全体同学携带毛巾参加。";
 
 function itemsOf(text) {
   return buildItems(text, { publishedAt: PUB, analysis: extractNotice(text) });
@@ -64,15 +66,27 @@ check("带着练习册收练习册事项材料只留干净名", matNames(itemsOf
 check("先否定后肯定并列只留报名表", matNames(itemsOf(NEG_THEN_POS)).flat(), ["报名表"]);
 check("放弃申请书与身份证复印件总清单防误伤", extractNotice(SUBMIT).materials, ["放弃申请书", "身份证复印件"]);
 
-// 4. 金丝雀：注入旧实现的错误输出，确认上述断言会报红
+// 4. 第六轮复评旧反例：多动作通知里的显式携带物必须分配到活动事项
+const drillItems = itemsOf(FIRE_DRILL);
+check("消防演练总清单切出毛巾", extractNotice(FIRE_DRILL).materials, ["毛巾"]);
+check("消防演练活动事项材料含毛巾", matNames(drillItems).flat(), ["毛巾"]);
+check("消防演练活动事项材料状态为ok", drillItems.map((i) => i.status.materials), ["ok"]);
+check("消防演练材料在原文中有依据",
+  drillItems.every((i) => Array.isArray(i.evidence?.fields?.materials)), true);
+
+// 5. 金丝雀：注入旧实现的错误输出，确认上述断言会报红
 const badNegMaterials = [["一寸照片"]];
 const badTowelMaterials = [[]];
+const badDrillMaterials = [[]];
 const canaryNegRed =
   JSON.stringify(badNegMaterials) !== JSON.stringify(matNames(itemsOf(NEG_CARRY)));
 const canaryTowelRed =
   JSON.stringify(badTowelMaterials) !== JSON.stringify(matNames(itemsOf(TOWEL)));
+const canaryDrillRed =
+  JSON.stringify(badDrillMaterials) !== JSON.stringify(matNames(drillItems));
 check("金丝雀一旧否定材料输出被判红", canaryNegRed, true);
 check("金丝雀二旧携带材料空输出被判红", canaryTowelRed, true);
+check("金丝雀三旧消防演练材料空输出被判红", canaryDrillRed, true);
 
 console.log(`MATERIAL_INVARIANT_TEST_OK=${total - failed} BAD=${failed} TOTAL=${total}`);
 if (failed > 0) process.exit(1);
