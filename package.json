@@ -35,6 +35,7 @@
     "test:correction": "node scripts/test-correction.mjs",
     "test:detail-status": "node scripts/test-detail-status.mjs",
     "test:reconcile-summary": "node scripts/test-reconcile-summary.mjs",
+    "test:negative-material": "node scripts/test-negative-material.mjs",
     "test:real-data-eval": "node scripts/test-real-data-eval.mjs",
     "test:colloquial": "node scripts/test-colloquial.mjs",
     "test:accuracy": "node scripts/test-accuracy.mjs",

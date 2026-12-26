@@ -113,6 +113,7 @@ async function run() {
     deviceScaleFactor: 1,
     mobile: false,
   });
+  await send("Page.navigate", { url: BASE + "/" });
   await sleep(1800);
   await evaluate("(()=>{localStorage.clear();return true})()");
   await send("Page.navigate", { url: BASE + "/welcome" });
