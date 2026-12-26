@@ -271,6 +271,10 @@ D7 无密钥生产浏览器彩排 20 条断言全过，五阶段失败率 0%，�
 `npm run test:material-invariant` 12/12 含两条金丝雀、`npm run test:coverage-crlf` 10/10 含坏实现注入报红、
 `npm run test:negative-material` 28/28、六组浏览器彩排合计 104 条断言 0 失败、
 `npm run build` exit 0；决策与核验记录见 `docs/upgrade-decision-2026-12-26-round5.md`。
+第六轮升级后现场复跑：`npm run test:material-invariant` 17/17 含三条金丝雀、
+`npm run test:coverage-crlf` 单独复跑 10/10 含坏实现注入报红、`npm run test:negative-material` 28/28、
+六组浏览器彩排合计 107 条断言 0 失败、`npm run build` exit 0；
+完整套件内 `test:coverage-crlf` 受本机安全删除守卫临时目录清理干扰，详见 `docs/upgrade-decision-2026-12-26-round6.md`。
 
 第六轮的整体验收记录在 `docs/acceptance-2026-11-03.md`，
 48 条评测语料在 `docs/eval-cases.json`，逐条预期、实际与错误原因在 `docs/eval-report.md`。
@@ -301,7 +305,7 @@ zhiban/
 │   ├── layout.js                 # 根布局
 │   └── globals.css               # 视觉规范，主题色、通用类名、动效与减弱动态效果兜底
 ├── scripts/                      # 离线自检、评测与真实浏览器验收脚本
-├── prompts/                      # 提示词归档，175 份，编号到 135，含完整迭代链
+├── prompts/                      # 提示词归档，176 份，编号到 136，含八条完整迭代链
 ├── docs/                         # 技术文档、评测语料、开发日志、运行截图
 │   ├── journal/                  # 每日开发日志，过程可复现的原始记录
 │   ├── screens/                  # 实际运行截图
@@ -399,10 +403,10 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 想看什么 | 去哪里看 |
 | --- | --- |
 | 每一轮改了什么、为什么改、哪次翻车 | `docs/journal/` 每日日志 |
-| AI 协同的完整提示词与返修往返 | `prompts/` 共 175 份归档，编号 001 到 135 |
-| 七条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（7 份原样会话 + 27 份单轮回复 + 索引） |
-| 四条省赛证据链与六条国赛新增链 | `docs/ai-iteration-chains.md` |
-| 七条真实迭代过程的一页总图 | `docs/process-chain-national.svg` 与同名 PNG |
+| AI 协同的完整提示词与返修往返 | `prompts/` 共 176 份归档，编号 001 到 136 |
+| 八条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（8 份原样会话 + 34 份单轮回复 + 6 份本机回传追问 + 索引） |
+| 四条省赛证据链与七条国赛新增链 | `docs/ai-iteration-chains.md` |
+| 七条真实迭代过程的一页总图（截至链 G） | `docs/process-chain-national.svg` 与同名 PNG，链 H 见上两行原始归档 |
 | 提交演进链路 | `git log --oneline`，逐次提交可核对 |
 | 功能清单（面向评审速览） | `docs/feature-list.md` |
 | 2026-11-04 标题定位与全链路核查 | `docs/self-check-2026-11-04-round6.md` |

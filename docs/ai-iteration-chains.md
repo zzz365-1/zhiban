@@ -562,3 +562,20 @@ PNG 版本为 `docs/process-chain-national.png`。
 | 落位与验收 | `app/lib/extractNotice.js` 导出 `isNegatedMaterialItem` 并补「参加」动作边界；`app/lib/noticeItems.js` 统一事项层否定出口与显式携带 loose 白名单；`scripts/coverage-report.mjs` 统一行尾并锁死八个数值；`test:material-invariant` 12/12、`test:coverage-crlf` 10/10 含坏实现注入报红、`verify:offline` 46/46、104 条浏览器断言 0 失败、构建 exit 0；订正 `test-negative-material.mjs` 维护通知事项名旧期望 `["待确认办理事项"]` 为 `["提交随身物品"]`，属随材料口径提升的收紧断言 |
 
 决策与诚实边界见 `docs/upgrade-decision-2026-12-26-round5.md`。视频成片仍对应 `d06252a`，本链作为独立公网可核证据，不冒充覆盖视频画面。
+
+---
+
+## 2026-12-26 国赛新增第七条链（136，真实七回合往返）
+
+第六轮复审（85.0/100，基线 `fb040d9`）独立复现出一处真实办理信息遗漏，本机直接调用生产模块确认：消防演练通知在抽取层总清单已识别「毛巾」，但活动事项材料为 `[]` 且状态 `not_applicable`。针对这一项现场发起一次新的对话式 AI 协作，不补造任何历史对话。
+
+| 环节 | 事实 |
+| --- | --- |
+| 提示词归档 | `prompts/136-event-carry-material.md`，学生第一人称只叙述实测现象，过 `npm run check:prompt` |
+| 真实会话原文 | `prompts/raw-chains/136-event-carry-material.json`，15 条消息，7 个往返 |
+| 逐轮单回复 | `prompts/raw-chains/replies/` 下 `.ai-out-136.md` 至 `.ai-out-136g.md` 共 7 份原样输出；本机回传的 6 份追问原文另存 `prompts/raw-chains/136-user-turns/` |
+| 六次真实红→绿 | 第一轮放宽白名单后探边界句发现「上两寸照片」「领同学」两处新回归；第二、三轮按 clause 边界收集携带宾语，第三轮丢同一句并列的「选民证」「黑色笔」；第四轮修正版 `headRe` 缺 `g` 标志导致 `exec` 死循环，四条命令内存溢出或数组长度错误；第五轮补 `g` 后仅「有椅垫的带椅垫」缺裸「带」分支；第六轮补裸「带」负向前瞻后全绿 |
+| 本机拒绝的 AI 建议 | 拒绝第三轮可选改动三（把 `CARRY_HINT` 替换为更宽的 `CARRY_SENTENCE_RE`，会放开已钉住的「请带着」边界）；拒绝第二轮不带真实失败用例的位置核验；拒绝第五轮针对自造探边界句「亲友」的单词例外 |
+| 落位与验收 | `app/lib/noticeItems.js` 的 `mergeEventCarryItems` 启用与 `buildFallbackItems` 同源的 loose 白名单，配残字前缀拦截与全局 `headRe` 的 clause 体匹配；`test:material-invariant` 12→17 条含三条金丝雀，`rehearsal-negative-material.mjs` 29→32 条，六组浏览器断言合计 107 条 0 失败，46 条离线命令断言全通过（完整套件内 `test:coverage-crlf` 受本机安全删除守卫清理干扰，单跑 10/10），`npm run eval` 48 条全对 24 条（上轮 23 条）、独立评测组事项数完全正确 7/24（上轮 6/24），`check:prompt` 176 份违规 0，`check:regex` 31 文件干净，`npm run build` exit 0 |
+
+决策与诚实边界见 `docs/upgrade-decision-2026-12-26-round6.md`。视频成片仍对应 `d06252a`，本链作为独立公网可核证据，不冒充覆盖视频画面。

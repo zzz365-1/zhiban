@@ -1,8 +1,8 @@
-# 公网可直接核验的七条完整逐字 AI 会话原文
+# 公网可直接核验的八条完整逐字 AI 会话原文
 
-整理时间：2026-12-26。本目录公开七条本机真实保存的多轮会话原文与对应单轮回复原文，均从开发期原始文件**原样复制**，不补写提问，不改写 AI 原话，不事后拼凑对话。早期 037–050 轮次没有留下逐字导出文件，仍按历史说明保留缺失状态，不补造。
+整理时间：2026-12-26。本目录公开八条本机真实保存的多轮会话原文与对应单轮回复原文，均从开发期原始文件**原样复制**，不补写提问，不改写 AI 原话，不事后拼凑对话。早期 037–050 轮次没有留下逐字导出文件，仍按历史说明保留缺失状态，不补造。
 
-## 一、七条链与提交对应关系
+## 一、八条链与提交对应关系
 
 | 链 | 逐字会话原文 | 对应提示词归档 | 对应 Git 提交 | 展示的真实协同过程 |
 | --- | --- | --- | --- | --- |
@@ -13,8 +13,9 @@
 | E | `133-negative-material.json`（13 条消息，6 个往返） | `prompts/133-negative-material-context.md` | `e3cdede` | 否定语境材料误抽修复，六次真实往返递进，含两次本机红→绿纠偏与最终零回退 |
 | F | `134-negative-generalization.json`（11 条消息，5 个往返） | `prompts/134-negative-generalization.md` | 第四轮升级提交 | 独立对抗反例驱动的泛化修补，五次真实往返，含一次 AI 误判归因被本机插桩更正、两轮回归报红不改期望按真实输出修实现，以及 `test-negative-material` 旧错误期望 `["材料"]` 的订正 |
 | G | `135-material-invariant.json`（9 条消息，4 个往返） | `prompts/135-material-invariant-and-crlf.md` | 第五轮升级提交 | 事项层与抽取层材料不变量统一及 CRLF 覆盖率一致，四次真实往返，含三次本机红→绿纠偏与八个覆盖率关键数值硬断言 |
+| H | `136-event-carry-material.json`（15 条消息，7 个往返） | `prompts/136-event-carry-material.md` | 第六轮升级提交 `1ea6155` | 活动事项显式携带物分配不变量，七次真实往返，含六次本机红→绿纠偏（宽松白名单残字、多 clause 并列、正则缺全局标志死循环、裸带口语覆盖） |
 
-逐轮单回复原文见 `replies/` 目录（共 27 份），文件名与开发期 `.ai-out-*` 一一对应。链 E 的六份回复依次为 `.ai-out-133.md` 到 `.ai-out-133f.md`；链 F 的五份回复依次为 `.ai-out-134.md` 到 `.ai-out-134e.md`；链 G 的四份回复依次为 `.ai-out-135.md` 到 `.ai-out-135d.md`。
+逐轮单回复原文见 `replies/` 目录（共 34 份），文件名与开发期 `.ai-out-*` 一一对应。链 E 的六份回复依次为 `.ai-out-133.md` 到 `.ai-out-133f.md`；链 F 的五份回复依次为 `.ai-out-134.md` 到 `.ai-out-134e.md`；链 G 的四份回复依次为 `.ai-out-135.md` 到 `.ai-out-135d.md`；链 H 的七份回复依次为 `.ai-out-136.md` 到 `.ai-out-136g.md`。
 
 ## 二、现场核验命令
 
@@ -30,6 +31,6 @@ npm run check:prompt
 
 ## 三、脱敏与真实性边界
 
-1. 公开前对本目录全部 35 个文件做了逐字符扫描，真实姓名、真实群聊原文、本机绝对路径、API 密钥、真实手机号与身份证号均 0 命中。`051.json` 中的 `tushuguan@example.edu.cn` 是虚构测试通知里的示例域名，`062.json` 中的 13 位数字是测试时间戳常量，不是个人手机号。链 E 的 7 份新增文件与 `prompts/133-negative-material-context.md`、链 F 的 6 份新增文件与 `prompts/134-negative-generalization.md`、链 G 的 5 份新增文件与 `prompts/135-material-invariant-and-crlf.md` 单独复扫亦为 0 命中。
+1. 公开前对本目录全部 50 个文件做了逐字符扫描，真实姓名、真实群聊原文、本机绝对路径、API 密钥、真实手机号与身份证号均 0 命中。`051.json` 中的 `tushuguan@example.edu.cn` 是虚构测试通知里的示例域名，`062.json` 中的 13 位数字是测试时间戳常量，不是个人手机号。链 E 的 7 份新增文件与 `prompts/133-negative-material-context.md`、链 F 的 6 份新增文件与 `prompts/134-negative-generalization.md`、链 G 的 5 份新增文件与 `prompts/135-material-invariant-and-crlf.md`、链 H 的 15 份新增文件（含 `136-user-turns/` 下 6 份本机回传记录）与 `prompts/136-event-carry-material.md` 单独复扫亦为 0 命中。
 2. 本目录不改写任何一轮对话实质内容，也不对早期缺失的逐字导出做回补。
 3. 原始会话 JSON 只保存 `role` 与 `content`，不含模型名、时间戳、token 用量或请求编号，因此不能仅凭 JSON 独立证明当时调用的具体模型名称；模型口径以技术文档的如实说明为准。
