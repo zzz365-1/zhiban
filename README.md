@@ -34,7 +34,11 @@
 > [`docs/self-check-2026-12-21-onboarding.md`](docs/self-check-2026-12-21-onboarding.md)。
 > 当前改动请以 `git log --oneline` 和最新提交号为准。
 > 省赛运行截图是 `docs/screens/2026-11-05-146` 到 `163`，国赛新增截图从 `166` 起编号。
-> 技术说明 PDF、演示录制材料与提交清单需在最终提交前重新对齐当前版本。
+> 技术说明 PDF 仓库内直链见 [`deliverables/02_知办-技术说明.pdf`](deliverables/02_知办-技术说明.pdf)，
+> 为 24 页 A4 基线快照（对应 `fb040d9`），本轮及后续口径见 `docs/upgrade-decision-2026-12-26-round8.md`；
+> 各提交对应的视频与文档基线可用 `git rev-list --count d06252a..HEAD` 现场核对。
+> 本地演示已配置 `.env.local` 时，修改密钥后必须重启 `npm run start` 才会加载，
+> 否则 `/api/parse` 返回 `no_key` 并走本地规则降级，不影响离线校验与页面主链。
 
 ---
 
@@ -244,10 +248,10 @@ npm run validate:ics       # 日历文件导出校验
 npm run demo:check         # 演示素材自检
 ```
 
-`package.json` 共 55 个 npm 脚本。上面这一节列出的 **47 条是校验命令**，
+`package.json` 共 56 个 npm 脚本。上面这一节列出的 **47 条是校验命令**，
 全部离线运行（零网络、零密钥），由 `npm run verify:offline` 动态枚举并逐条实跑；
-其余 8 条是 `dev` / `build` / `start` / `check:key` / `export:ics` / `ui:shot` /
-`test:p1p2-browser`（需要本机生产服务）与 `verify:offline` 自身。
+其余 9 条是 `dev` / `build` / `start` / `check:key` / `export:ics` / `ui:shot` /
+`test:p1p2-browser` / `test:round8-browser`（后两条需要本机生产服务）与 `verify:offline` 自身。
 `check:key` 单独一条用于验证密钥配置，会发起一次模型请求。
 校验脚本每条都直接 import 生产模块，不存在另写一份「相似实现」的情况。
 相对日期、反幻觉与分轮回归里包含故意写错的金丝雀用例，
@@ -278,6 +282,7 @@ D7 无密钥生产浏览器彩排 20 条断言全过，五阶段失败率 0%，�
 六组浏览器彩排合计 107 条断言 0 失败、`npm run build` exit 0；
 完整套件内 `test:coverage-crlf` 受本机安全删除守卫临时目录清理干扰，详见 `docs/upgrade-decision-2026-12-26-round6.md`。
 第七轮按复审报告的 P1 与 P2 完成窄屏布局、阶段式进度反馈、本机数据备份和核心模块保真拆分，现场连续两次复跑 `npm run verify:offline` 均为 `pass=47/47 fail=0`（此前一次完整套件内 `test:coverage-crlf` 曾受本机安全删除守卫偶发清理临时目录干扰报 46/47，单独复跑 `npm run test:coverage-crlf` 10/10，非代码缺陷），`npm run test:local-backup` 34/34 含两条金丝雀，七组真实浏览器彩排合计 126 条断言 0 失败，`npm run build` exit 0；决策与核验记录见 `docs/upgrade-decision-2026-12-26-round7.md`。
+第八轮按比赛评审报告修复门面示例与倒计时硬伤、同步页面指标口径并补站点图标，现场 `npm run verify:offline` `pass=47/47 fail=0`、`npm run test:material-invariant` 21/21 含四条金丝雀、`npm run test:sample` 23/23 含两条金丝雀、新增 `scripts/rehearsal-round8.mjs` 17/17 且七组既有彩排零回退、`npm run build` exit 0；3000 端口已加载 `.env.local` 密钥，`/api/parse` 实测 `ok:true`。决策、录屏与赛事核实待办见 `docs/upgrade-decision-2026-12-26-round8.md`。
 
 第六轮的整体验收记录在 `docs/acceptance-2026-11-03.md`，
 48 条评测语料在 `docs/eval-cases.json`，逐条预期、实际与错误原因在 `docs/eval-report.md`。
@@ -406,9 +411,9 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 想看什么 | 去哪里看 |
 | --- | --- |
 | 每一轮改了什么、为什么改、哪次翻车 | `docs/journal/` 每日日志 |
-| AI 协同的完整提示词与返修往返 | `prompts/` 共 180 份归档，编号 001 到 140 |
-| 十二条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（12 份原样会话 + 47 份单轮回复 + 15 份本机回传追问 + 索引） |
-| 四条省赛证据链与十一条国赛新增链 | `docs/ai-iteration-chains.md` |
+| AI 协同的完整提示词与返修往返 | `prompts/` 共 184 份归档，编号 001 到 144 |
+| 十六条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（16 份原样会话 + 54 份单轮回复 + 18 份本机回传追问 + 索引） |
+| 四条省赛证据链与十五条国赛新增链 | `docs/ai-iteration-chains.md` |
 | 七条真实迭代过程的一页总图（截至链 G） | `docs/process-chain-national.svg` 与同名 PNG，链 H 见上两行原始归档 |
 | 提交演进链路 | `git log --oneline`，逐次提交可核对 |
 | 功能清单（面向评审速览） | `docs/feature-list.md` |
@@ -433,6 +438,31 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 48 条评测语料与逐条结果 | `docs/eval-cases.json`、`docs/eval-report.md` |
 | 整体验收 | `docs/acceptance-2026-11-03.md` |
 | 实际运行截图 | `docs/screens/` |
+
+### Prompt—提交—逐字会话证据导航
+
+评审只需三分钟即可定位三条以上完整核心功能迭代链。下表列出十六条原始会话的入口与索引，逐轮提问、AI 原话与本机回传的错误输出均在 `prompts/raw-chains/` 原样保存，对应提交号与纠偏经过见 `prompts/raw-chains/README.md` 和 `docs/ai-iteration-chains.md`，可用 `git log --format='%h %ai %s'` 现场核对先后关系。
+
+| 链 | 逐字会话 JSON | 提示词归档 | 核心功能与真实纠偏 |
+| --- | --- | --- | --- |
+| A | `prompts/raw-chains/051.json` | `prompts/051-design-system-and-welcome.md` | 视觉规范底座与欢迎页，输出截断后只补剩余部分 |
+| B | `prompts/raw-chains/058.json` | `prompts/058-conflict-module.md` | 冲突提醒模块，正则字符类约束纠偏 |
+| C | `prompts/raw-chains/062.json` | `prompts/062-pending-false-positive.md` | 待定说法误判修复，不改测试期望靠语义改实现 |
+| D | `prompts/raw-chains/052b.json` | `prompts/052b-workspace-overview-and-dialog.md` | 工作台与新增弹窗，拒绝占位组件 |
+| E | `prompts/raw-chains/133-negative-material.json` | `prompts/133-negative-material-context.md` | 否定语境材料误抽，六往返含两次红→绿 |
+| F | `prompts/raw-chains/134-negative-generalization.json` | `prompts/134-negative-generalization.md` | 独立对抗反例泛化修补，五往返 |
+| G | `prompts/raw-chains/135-material-invariant.json` | `prompts/135-material-invariant-and-crlf.md` | 事项层材料不变量与 CRLF 覆盖率一致，四往返 |
+| H | `prompts/raw-chains/136-event-carry-material.json` | `prompts/136-event-carry-material.md` | 活动事项显式携带物分配，七往返含六次红→绿 |
+| I | `prompts/raw-chains/137-narrow-screen-layout.json` | `prompts/137-narrow-screen-layout.md` | 375px 窄屏布局，浏览器实测后按行网格纠偏 |
+| J | `prompts/raw-chains/138-parse-stage-feedback.json` | `prompts/138-parse-stage-feedback.md` | 解析三阶段进度反馈，静态断言红→绿 |
+| K | `prompts/raw-chains/139-local-backup.json` | `prompts/139-local-backup.md` | 纯本机备份与恢复，输出截断与旧提示残留纠偏 |
+| L | `prompts/raw-chains/140-module-split-boundary.json` | `prompts/140-module-split-boundary.md` | 核心模块保真拆分边界与迁移表 |
+| M | `prompts/raw-chains/141-notice-items-single-source.json` | `prompts/141-notice-items-single-source.md` | 详情页事项回退与示例同源，三往返一次红→绿 |
+| N | `prompts/raw-chains/142-book-title-material.json` | `prompts/142-book-title-material.md` | 成对书名号材料完整保留，两往返一次红→绿 |
+| O | `prompts/raw-chains/143-countdown-location-consistency.json` | `prompts/143-countdown-location-consistency.md` | 倒计时跨年与自然日差、空地点口径统一 |
+| P | `prompts/raw-chains/144-metrics-and-icon.json` | `prompts/144-metrics-and-icon.md` | 页面验证数字分集合口径与站点图标 |
+
+原始会话 JSON 只存 `role` 与 `content`，不含模型名、时间戳或 token 用量，不能仅凭 JSON 独立证明调用的具体模型；模型口径以 `scripts/ai-patch.mjs` 与技术文档如实说明为准。
 
 ### 开发工具链与运行时模型是两件事
 
