@@ -274,8 +274,9 @@ check(
   true
 );
 check(
-  "S3 批量逐条解析传基准给事项函数",
-  pageSrc.includes("items: buildItems(t, baseOpts)"),
+  "S3 批量逐条解析传基准给事项函数并收敛顶层口径",
+  /buildItems\(t,\s*baseOpts\)/.test(pageSrc) &&
+    /reconcileSummaryWithItems\(r\.analysis,\s*items\)/.test(pageSrc),
   true
 );
 check(
@@ -393,9 +394,9 @@ check(
 );
 
 check(
-  "S8 日期不合法分支同时清空回传",
-  dialogSrc.includes("setLastCommitted(\"\")") &&
-    dialogSrc.includes('if (onPublishedAtChange) onPublishedAtChange("");'),
+  "S8 日期不合法分支同时清空回传且不在渲染期改写草稿",
+  dialogSrc.includes('onPublishedAtChange("");') &&
+    !dialogSrc.includes("setLastCommitted"),
   true
 );
 

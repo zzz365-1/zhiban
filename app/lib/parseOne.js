@@ -86,7 +86,9 @@ export async function parseOne(text, options = {}) {
   }
 
   try {
-    const aiResult = await callAIExtract(workText);
+    const aiResult = await callAIExtract(workText, {
+      signal: options?.signal,
+    });
     const merged = mergeAIResult(ruleResult, aiResult, workText);
 
     // AI 返回的 deadline 如果仍是相对日期，本地再换算一次

@@ -57,11 +57,12 @@ export function describeParseError(code) {
   return "模型调用失败，具体原因未知。";
 }
 
-export async function callAIExtract(text) {
+export async function callAIExtract(text, options = {}) {
   const res = await fetch("/api/parse", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
+    signal: options.signal,
   });
 
   if (!res.ok) {

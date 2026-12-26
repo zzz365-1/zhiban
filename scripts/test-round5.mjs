@@ -177,8 +177,9 @@ check(
   true
 );
 check(
-  "接线 单条解析把基准传给事项函数",
-  pageSrc.includes("items: buildItems(text, baseOpts)"),
+  "接线 单条解析把基准传给事项函数并收敛顶层口径",
+  /buildItems\(text,\s*baseOpts\)/.test(pageSrc) &&
+    /reconcileSummaryWithItems\(result\.analysis,\s*items\)/.test(pageSrc),
   true
 );
 // 新写法先把基准存进 baseOpts 再复用给 parseOne 和 buildItems。
@@ -258,15 +259,16 @@ check(
   true
 );
 check(
-  "弹窗 合法输入转成纯数字短横线写法回写",
+  "弹窗 合法输入转成纯数字短横线写法回传基准且草稿不被渲染期改写",
   dialogSrc.includes("const normalizedDash = toDashDate(parsed.date);") &&
-    dialogSrc.includes("onPublishedAtChange(normalizedDash)"),
+    dialogSrc.includes("onPublishedAtChange(toDashDate(parsed.date));") &&
+    !dialogSrc.includes("setLastCommitted"),
   true
 );
 check(
   "弹窗 留空立刻回传空值",
-  dialogSrc.includes("setLastCommitted(\"\")") &&
-    dialogSrc.includes("if (onPublishedAtChange) onPublishedAtChange(\"\");"),
+  dialogSrc.includes('onPublishedAtChange("");') &&
+    dialogSrc.includes('if (trimmed === "")'),
   true
 );
 check(

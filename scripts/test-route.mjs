@@ -118,6 +118,22 @@ check(
   buildRouteEvents([{ id: "n4", title: "助学金", items: items1 }], BASE).length,
   2
 );
+check(
+  "明确空事项的新数据不生成伪造日历兜底",
+  buildRouteEvents(
+    [
+      {
+        id: "n5",
+        title: "纯告知通知",
+        items: [],
+        analysis: { items: [], time: "22:00" },
+        deadlineDate: new Date(2026, 11, 31, 22, 0).getTime(),
+      },
+    ],
+    BASE
+  ).length,
+  0
+);
 
 console.log("");
 console.log("业务结果：" + pass + " 通过 / " + fail + " 失败 / 共 " + (pass + fail) + " 条");

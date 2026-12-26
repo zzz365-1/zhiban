@@ -127,9 +127,15 @@ export default function AnalysisPanel({
   const sourceInfo = getSourceInfo(analysis);
 
   // 只有 rule_fallback 才显示详细错误横幅。
+  // 未配密钥属于产品的正常本地模式，不当作故障报警。
   // 手动修正后 _source 变成 manual，横幅自然消失。
+  const isLocalModeNoKey =
+    Boolean(analysis) && analysis._aiErrorCode === "no_key";
   const showErrorBanner =
-    analysis && analysis._source === "rule_fallback" && analysis._aiErrorCode;
+    analysis &&
+    analysis._source === "rule_fallback" &&
+    analysis._aiErrorCode &&
+    !isLocalModeNoKey;
 
   function handleLocate(field, isEmpty) {
     setNotFoundKey(null);
@@ -251,6 +257,16 @@ export default function AnalysisPanel({
           <div className="space-y-4">
             <MainChainBoundary compact />
             <RiskHints text={draftText || ""} onLocate={onFieldClick} />
+            {isLocalModeNoKey && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs font-semibold text-slate-700">
+                  当前为本地规则模式
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  未配密钥，未启用模型；本地解析结果可能不完整，请对照原文核对关键字段。
+                </p>
+              </div>
+            )}
             {showErrorBanner && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <p className="text-xs font-semibold text-amber-800">
@@ -311,11 +327,13 @@ export default function AnalysisPanel({
                             : field.label
                           : field.label}
                       </p>
-                      {field.ai && (
-                        <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] font-medium text-slate-400">
-                          模型
-                        </span>
-                      )}
+                      {field.ai &&
+                        (analysis._source === "ai" ||
+                          analysis._source === "mixed") && (
+                          <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] font-medium text-slate-400">
+                            模型
+                          </span>
+                        )}
                       {analysis._source === "ai" && field.editable && (
                         <span className="rounded bg-purple-50 px-1 py-0.5 text-[10px] font-medium text-purple-600">
                           推断

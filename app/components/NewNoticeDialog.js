@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Modal, Button } from "./ui/ZbUI.js";
 import { parseUserDateInput } from "../lib/deadline.js";
@@ -24,17 +24,17 @@ export default function NewNoticeDialog({
 }) {
   const isMulti = mode === "multi";
 
-  // 发布日期输入框的本地草稿：避免上层只回传标准格式时吞掉打字中间态
+  // 发布日期输入框的本地草稿：打字过程中完全由键盘原样保留，
+  // 不在渲染期改写，避免逐字输入 2026-12-25 时被中途格式化成 2026-12-02。
   const [dateDraft, setDateDraft] = useState(publishedAt || "");
 
-  // 上一次回传给上层/最后一次由上层同步进来的标准值，用于判断是否需要重置草稿
-  const [lastCommitted, setLastCommitted] = useState(publishedAt || "");
-
-  // 外部值变化（例如弹窗重开、上层刷新）时同步草稿
-  if ((publishedAt || "") !== lastCommitted) {
-    setLastCommitted(publishedAt || "");
-    setDateDraft(publishedAt || "");
-  }
+  // 只有上层主动赋值（例如载入演示案例、弹窗重开）时才同步草稿；
+  // 用户输入过程中上层收到的值与草稿同源，不会反向覆盖。
+  useEffect(() => {
+    setDateDraft((prev) =>
+      prev === (publishedAt || "") ? prev : publishedAt || ""
+    );
+  }, [publishedAt, open]);
 
   function toDashDate(date) {
     const y = date.getFullYear();
@@ -53,24 +53,32 @@ export default function NewNoticeDialog({
   }
 
   function handleDateChange(raw) {
+    // 草稿原样保留，只把可解析的完整日期以标准格式回传上层作换算基准。
     setDateDraft(raw);
-    if (raw.trim() === "") {
+    if (!onPublishedAtChange) return;
+    const trimmed = raw.trim();
+    if (trimmed === "") {
       // 留空就是留空，绝不补今天
-      setLastCommitted("");
-      if (onPublishedAtChange) onPublishedAtChange("");
+      onPublishedAtChange("");
       return;
     }
-    const parsed = parseUserDateInput(raw.trim());
+    const parsed = parseUserDateInput(trimmed);
     if (!parsed || !parsed.date || Number.isNaN(parsed.date.getTime())) {
-      // 输入暂时不合法：草稿保留方便继续改，但把上层值清成空串，
+      // 输入暂时不合法：草稿保留方便继续改，上层清成空串，
       // 别让解析拿上一次填的旧日期当基准
-      setLastCommitted("");
-      if (onPublishedAtChange) onPublishedAtChange("");
+      onPublishedAtChange("");
       return;
     }
-    const normalizedDash = toDashDate(parsed.date);
-    setLastCommitted(normalizedDash);
-    if (onPublishedAtChange) onPublishedAtChange(normalizedDash);
+    onPublishedAtChange(toDashDate(parsed.date));
+  }
+
+  function commitDateDraft() {
+    if (trimmedDraft === "") return;
+    const parsed = parseUserDateInput(trimmedDraft);
+    if (parsed && parsed.date && !Number.isNaN(parsed.date.getTime())) {
+      const normalizedDash = toDashDate(parsed.date);
+      setDateDraft(normalizedDash);
+    }
   }
 
   const hint = isMulti
@@ -82,7 +90,8 @@ export default function NewNoticeDialog({
     : "把一条通知的原文粘贴到这里";
 
   const isEmpty = !value || value.trim() === "";
-  const parseDisabled = isEmpty || !!parsing || !!dateError;
+  const tooLong = !isMulti && (value || "").length > 8000;
+  const parseDisabled = isEmpty || !!parsing || !!dateError || tooLong;
 
   return (
     <Modal
@@ -120,7 +129,9 @@ export default function NewNoticeDialog({
             <button
               key={key}
               type="button"
+              disabled={!!parsing}
               onClick={() => {
+                if (parsing) return;
                 if (onModeChange) onModeChange(key);
               }}
               aria-pressed={active}
@@ -162,17 +173,15 @@ export default function NewNoticeDialog({
           aria-describedby={
             dateError ? "notice-publish-date-error" : "notice-publish-date-hint"
           }
+          disabled={!!parsing}
           onChange={(e) => {
             handleDateChange(e.target.value);
           }}
-          onBlur={() => {
-            // 失焦时若草稿是合法日期，统一回显成标准写法；留空保持空
-            if (trimmedDraft === "") return;
-            const parsed = parseUserDateInput(trimmedDraft);
-            if (parsed && parsed.date && !Number.isNaN(parsed.date.getTime())) {
-              const normalizedDash = toDashDate(parsed.date);
-              setDateDraft(normalizedDash);
-              setLastCommitted(normalizedDash);
+          onBlur={commitDateDraft}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commitDateDraft();
             }
           }}
           className="zb-input mt-2 w-full"
@@ -197,6 +206,7 @@ export default function NewNoticeDialog({
       {/* 文本输入 */}
       <textarea
         value={value || ""}
+        disabled={!!parsing}
         onChange={(e) => {
           if (onChange) onChange(e.target.value);
         }}
@@ -209,6 +219,11 @@ export default function NewNoticeDialog({
           e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
         }}
       />
+      {tooLong && (
+        <p className="mt-1.5 text-[12px] leading-relaxed text-[#DC2626]">
+          单条通知超过 8000 字，请按段落拆成多条分别解析，避免浏览器长时间无响应。
+        </p>
+      )}
     </Modal>
   );
 }

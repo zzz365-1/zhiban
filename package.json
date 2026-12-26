@@ -34,6 +34,7 @@
     "test:demo-guide": "node scripts/test-demo-guide.mjs",
     "test:correction": "node scripts/test-correction.mjs",
     "test:detail-status": "node scripts/test-detail-status.mjs",
+    "test:reconcile-summary": "node scripts/test-reconcile-summary.mjs",
     "test:real-data-eval": "node scripts/test-real-data-eval.mjs",
     "test:colloquial": "node scripts/test-colloquial.mjs",
     "test:accuracy": "node scripts/test-accuracy.mjs",
@@ -51,7 +52,8 @@
     "coverage": "node scripts/coverage-report.mjs",
     "eval": "node scripts/eval-run.mjs",
     "demo:check": "node scripts/demo-check.mjs",
-    "ui:shot": "node scripts/ui-shot.mjs"
+    "ui:shot": "node scripts/ui-shot.mjs",
+    "verify:offline": "node scripts/verify-offline.mjs"
   },
   "dependencies": {
     "next": "16.3.8",

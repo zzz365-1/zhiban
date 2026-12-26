@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import SideNav from "./components/SideNav";
 import AppHeader from "./components/AppHeader";
@@ -27,6 +27,7 @@ import { getNoticeDetailStatus } from "./lib/detailStatus.js";
 import { getNoticeTitle } from "./lib/shareText.js";
 import { getTodoItems } from "./lib/todo.js";
 import { buildRouteEvents } from "./lib/routeEvents.js";
+import { reconcileSummaryWithItems } from "./lib/reconcileSummary.js";
 import { buildScheduleAlerts } from "./lib/conflict.js";
 import { updateNoticeAnalysis } from "./lib/noticeOps.js";
 import { parseOne } from "./lib/parseOne.js";
@@ -155,6 +156,9 @@ export default function Home() {
 
   // 原文动过但还没重新解析：结果区提示、禁止保存
   const [dirty, setDirty] = useState(false);
+  // 解析请求序号与取消句柄：旧请求迟到或用户中途关闭时，绝不覆盖当前草稿
+  const requestIdRef = useRef(0);
+  const abortRef = useRef(null);
   // 命中去重弹窗时的暂存
   const [duplicate, setDuplicate] = useState(null);
   // 用户选择仍然导入后放行，直到保存完成才清掉，
@@ -389,6 +393,10 @@ export default function Home() {
       alert("请先粘贴或输入通知原文，再点击解析。");
       return;
     }
+    if (text.length > 8000) {
+      alert("单条通知超过 8000 字，请按段落拆成多条分别解析，避免浏览器长时间无响应。");
+      return;
+    }
     setSelectedId(null);
 
     // 补充通知：先跑抽取，命中就转去关联原通知，不走普通解析也不查重
@@ -436,20 +444,45 @@ export default function Home() {
       return;
     }
 
+    // 每次解析分配新序号并取消上一次未完成请求；
+    // 响应回来时只有序号仍最新且未被取消才允许写草稿。
+    const requestId = ++requestIdRef.current;
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setParsing(true);
     // 统一传入对象，字段名 publishedAt；没填就传空串，由下游判断“没有基准”
-    const baseOpts = { publishedAt: publishedAt || "" };
-    const result = await parseOne(text, baseOpts);
-    const withItems = {
-      ...result.analysis,
-      items: buildItems(text, baseOpts),
+    const baseOpts = {
+      publishedAt: publishedAt || "",
+      signal: controller.signal,
     };
-    setAnalysis(withItems);
-    setDirty(false);
-    setParsing(false);
-    // 解析完关掉新增通知弹窗，直接把结果摆到眼前
-    setShowNew(false);
-    setView("notices");
+    try {
+      const result = await parseOne(text, baseOpts);
+      if (
+        requestId !== requestIdRef.current ||
+        abortRef.current !== controller
+      ) {
+        return;
+      }
+      const items = buildItems(text, baseOpts);
+      const withItems = {
+        ...reconcileSummaryWithItems(result.analysis, items),
+        items,
+      };
+      setAnalysis(withItems);
+      setDirty(false);
+      setParsing(false);
+      // 解析完关掉新增通知弹窗，直接把结果摆到眼前
+      setShowNew(false);
+      setView("notices");
+    } catch (e) {
+      if (
+        requestId === requestIdRef.current &&
+        abortRef.current === controller
+      ) {
+        setParsing(false);
+      }
+    }
   }
 
   function handleDuplicateView(notice) {
@@ -472,24 +505,50 @@ export default function Home() {
 
   async function handleConfirmSplit(kept) {
     setSplitDialog({ open: false, items: [], reason: "" });
+    const requestId = ++requestIdRef.current;
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setParsing(true);
     const results = [];
     // 先一次性拿到每条跟已有通知、跟同批次前文的判定，顺序与 kept 一致。
     // 批内命中的 notice 只是 { text } 包装对象，没有 id/title，后面展示要当心。
     const batchDup = checkBatchDuplicates(kept, notices);
     for (let i = 0; i < kept.length; i++) {
+      if (
+        requestId !== requestIdRef.current ||
+        abortRef.current !== controller
+      ) {
+        return;
+      }
       const t = kept[i];
       const dup = batchDup[i] || { type: "none", notice: null, score: 0, withinBatch: false };
       const isDupHit = dup.type !== "none";
+      if (t.length > 8000) {
+        results.push({
+          text: t,
+          status: "error",
+          analysis: null,
+          errorMsg: "单条超过 8000 字，请按段落分开粘贴",
+          dupInfo: dup,
+          skip: isDupHit,
+          keep: false,
+        });
+        continue;
+      }
       try {
         // 每条都用同一个基准，循环里只读不写
-        const baseOpts = { publishedAt: publishedAt || "" };
+        const baseOpts = {
+          publishedAt: publishedAt || "",
+          signal: controller.signal,
+        };
         const r = await parseOne(t, baseOpts);
         const src = r.analysis._source;
         // 和单条解析一个口径补事项，否则详情里显示"没有拆出具体事项"
+        const items = buildItems(t, baseOpts);
         const withItems = {
-          ...r.analysis,
-          items: buildItems(t, baseOpts),
+          ...reconcileSummaryWithItems(r.analysis, items),
+          items,
         };
         results.push({
           text: t,
@@ -513,6 +572,16 @@ export default function Home() {
           keep: false,
         });
       }
+      // 每处理两条让出一次主线程，浏览器才能绘制进度和响应取消
+      if (i % 2 === 1) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+    if (
+      requestId !== requestIdRef.current ||
+      abortRef.current !== controller
+    ) {
+      return;
     }
     setBatchResults(results);
     // 批量结果已经生成，原文与结果一致，清掉待重新解析标记，
@@ -1163,6 +1232,14 @@ export default function Home() {
   }
 
   function handleCloseNew() {
+    // 关闭弹窗（含右上角 X 与 Escape）时取消未完成请求，
+    // 让迟到响应绝不会写进草稿或解除 dirty 保护。
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    requestIdRef.current += 1;
+    setParsing(false);
     setShowNew(false);
   }
 

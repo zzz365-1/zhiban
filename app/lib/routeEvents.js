@@ -32,6 +32,13 @@ export function buildRouteEvents(notices, baseDate = new Date()) {
       : [];
 
     if (items.length === 0) {
+      // 新数据明确解析出 0 条事项时，不拿顶层截止时间伪造一条日历事件，
+      // 否则详情说「没拆出事项」、日历却说「这一天有 1 条」。
+      // 只有老版本迁移数据（两处都没有 items 数组）才走下面的兜底。
+      const hasLegacyItemsArray =
+        Array.isArray(n.analysis && n.analysis.items) || Array.isArray(n.items);
+      if (hasLegacyItemsArray) continue;
+
       // 老数据：整条通知自己的截止时间 + 标题
       if (!n.deadlineDate) continue;
       const d = new Date(n.deadlineDate);
