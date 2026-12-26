@@ -39,12 +39,13 @@
 > [`docs/upgrade-decision-2026-12-26-round8.md`](docs/upgrade-decision-2026-12-26-round8.md) 与
 > [`docs/upgrade-decision-2026-12-26-round9.md`](docs/upgrade-decision-2026-12-26-round9.md)；
 > 各提交对应的视频与文档基线可用 `git rev-list --count d06252a..HEAD` 现场核对
-> （视频基线为 `b78bb58`，其后只包含证据补齐与文档口径同步，应用代码零差异可用
-> `git diff b78bb58..HEAD -- app scripts` 核对为空）。
-> 演示视频已按代码基线 `b78bb58` 与重录脚本四段结构重制，6 分 35 秒、1920×1080、25fps、
-> 画面铺满无周边留白，AI 协同连续实录段 161 秒；画面来自真实浏览器逐屏操作、真实归档提示词、
-> 初赛真实开发录屏片段与当场复跑终端输出，中文烧录字幕与机器合成中文语音旁白承载讲解
-> （非真人配音、非本次真人实时手输 Prompt 连续录屏）、不剪接、不伪造聊天窗口，制作口径见
+> （视频基线为 `b78bb58`，其后 `app/` 零差异，`scripts/` 仅新增链 R 现场生成的独立模块
+> `scripts/live-material-normalizer.mjs`，可用 `git diff b78bb58..HEAD -- app scripts` 核对）。
+> 演示视频已按代码基线 `b78bb58` 与重录脚本四段结构全新制作，6 分 58 秒、1920×1080、25fps、
+> 画面铺满无周边留白，AI 协同连续实录段 182 秒；A/C/D 段为真实浏览器与终端操作，B 段为第 146 号链
+> 真实调用 `deepseek-chat` 两轮的逐字提示词、模型完整回复与本机实跑输出（生成
+> `scripts/live-material-normalizer.mjs`，两轮 8/8 断言通过），中文烧录字幕与机器合成中文语音旁白
+> 承载讲解（非真人配音、非真人实时手输 Prompt 连续屏幕录像）、不剪接、不伪造聊天窗口，制作口径见
 > [`docs/demo-video-b78bb58-notes.md`](docs/demo-video-b78bb58-notes.md)。
 > 本地演示已配置 `.env.local` 时，修改密钥后必须重启 `npm run start` 才会加载，
 > 否则 `/api/parse` 返回 `no_key` 并走本地规则降级，不影响离线校验与页面主链。
