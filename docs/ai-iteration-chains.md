@@ -613,3 +613,17 @@ PNG 版本为 `docs/process-chain-national.png`。
 逐轮单回复 10 份存于 `prompts/raw-chains/replies/`（`.ai-out-141.md` 至 `.ai-out-141c.md`、`.ai-out-142.md` 与 `.ai-out-142b.md`、`.ai-out-143.md`、`.ai-out-144.md`），本机回传 3 份追问存于 `141-user-turns/`，`142-user-turns/` 存 1 份。累计 16 条完整逐字会话、54 份单轮回复、18 份本机回传追问。
 
 验收：`verify:offline` 47/47、`test:material-invariant` 21/21、`test:sample` 23/23、`check:prompt` 184 份违规 0、`check:regex` 40 文件干净、`npm run build` exit 0；新增 `rehearsal-round8.mjs` 17/17，七组既有彩排零回退，3000 端口 `/api/parse` 实测 `ok:true`，35 份新增及修改文件隐私扫描 0 命中。真实 AI 协同录屏、赛事赛道核对与平台上传仍为用户本人待办，见 `docs/upgrade-decision-2026-12-26-round8.md`。
+
+---
+
+## 2026-12-26 国赛新增链 Q（145，第九轮欢迎页首屏回归修复）
+
+输入《知办-比赛复审报告》（78.4/100，基线 `848dd77`）。筛选见 `docs/upgrade-decision-2026-12-26-round9.md`，链 Q 由 `scripts/ai-patch.mjs` 调 `deepseek-chat` 产出并原样归档，不补造对话。
+
+| 链 | 提示词与会话 | 往返 | 真实纠偏 |
+| --- | --- | --- | --- |
+| Q（145） | `prompts/145-welcome-preview-consistency.md`、`145-facts.md`、`prompts/raw-chains/145-welcome-preview-consistency.json` | 1 | 干净浏览器复现欢迎页 `[object Object]` 与 `12月28日 00:00`；AI 在 `routeEvents.js` 出口统一材料字符串归一化并在 `WelcomeScreen.js` 消费端双保险，`formatEventTime` 尊重 `hasExplicitTime` 与 `timeNote`，`handleTrySample` 仅替换 `sample_` 内置示例并保留用户自建通知 |
+
+单轮回复 1 份存于 `prompts/raw-chains/replies/.ai-out-145.md`。累计 17 条完整逐字会话、55 份单轮回复、18 份本机回传追问。
+
+验收：`verify:offline` 47/47、`check:prompt` 185 份违规 0、`check:regex` 40 文件干净、`npm run build` exit 0；`rehearsal-round8.mjs` 扩为 21/21（新增 4 条首屏与老示例幂等断言），双金丝雀注入旧实现时三条首屏断言精确报红 18/21，恢复后 21/21；七组既有浏览器彩排零回退（无密钥组指向 3003，重建后重启实例），8 份新增与修改文件隐私扫描 0 命中。真实 AI 协同录屏与赛道核对仍为用户本人待办，见 `docs/upgrade-decision-2026-12-26-round9.md`。

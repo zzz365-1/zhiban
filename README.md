@@ -35,7 +35,9 @@
 > 当前改动请以 `git log --oneline` 和最新提交号为准。
 > 省赛运行截图是 `docs/screens/2026-11-05-146` 到 `163`，国赛新增截图从 `166` 起编号。
 > 技术说明 PDF 仓库内直链见 [`deliverables/02_知办-技术说明.pdf`](deliverables/02_知办-技术说明.pdf)，
-> 为 24 页 A4 基线快照（对应 `fb040d9`），本轮及后续口径见 `docs/upgrade-decision-2026-12-26-round8.md`；
+> 为 24 页 A4，正文主体对应 `fb040d9` 基线，末页附第八、九轮版本增补说明，后续口径见
+> [`docs/upgrade-decision-2026-12-26-round8.md`](docs/upgrade-decision-2026-12-26-round8.md) 与
+> [`docs/upgrade-decision-2026-12-26-round9.md`](docs/upgrade-decision-2026-12-26-round9.md)；
 > 各提交对应的视频与文档基线可用 `git rev-list --count d06252a..HEAD` 现场核对。
 > 本地演示已配置 `.env.local` 时，修改密钥后必须重启 `npm run start` 才会加载，
 > 否则 `/api/parse` 返回 `no_key` 并走本地规则降级，不影响离线校验与页面主链。
@@ -411,9 +413,9 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 想看什么 | 去哪里看 |
 | --- | --- |
 | 每一轮改了什么、为什么改、哪次翻车 | `docs/journal/` 每日日志 |
-| AI 协同的完整提示词与返修往返 | `prompts/` 共 184 份归档，编号 001 到 144 |
-| 十六条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（16 份原样会话 + 54 份单轮回复 + 18 份本机回传追问 + 索引） |
-| 四条省赛证据链与十五条国赛新增链 | `docs/ai-iteration-chains.md` |
+| AI 协同的完整提示词与返修往返 | `prompts/` 共 185 份归档，编号 001 到 145 |
+| 十七条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（17 份原样会话 + 55 份单轮回复 + 18 份本机回传追问 + 索引） |
+| 四条省赛证据链与十六条国赛新增链 | `docs/ai-iteration-chains.md` |
 | 七条真实迭代过程的一页总图（截至链 G） | `docs/process-chain-national.svg` 与同名 PNG，链 H 见上两行原始归档 |
 | 提交演进链路 | `git log --oneline`，逐次提交可核对 |
 | 功能清单（面向评审速览） | `docs/feature-list.md` |
@@ -441,7 +443,7 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 
 ### Prompt—提交—逐字会话证据导航
 
-评审只需三分钟即可定位三条以上完整核心功能迭代链。下表列出十六条原始会话的入口与索引，逐轮提问、AI 原话与本机回传的错误输出均在 `prompts/raw-chains/` 原样保存，对应提交号与纠偏经过见 `prompts/raw-chains/README.md` 和 `docs/ai-iteration-chains.md`，可用 `git log --format='%h %ai %s'` 现场核对先后关系。
+评审只需三分钟即可定位三条以上完整核心功能迭代链。下表列出十七条原始会话的入口与索引，逐轮提问、AI 原话与本机回传的错误输出均在 `prompts/raw-chains/` 原样保存，对应提交号与纠偏经过见 `prompts/raw-chains/README.md` 和 `docs/ai-iteration-chains.md`，可用 `git log --format='%h %ai %s'` 现场核对先后关系。
 
 | 链 | 逐字会话 JSON | 提示词归档 | 核心功能与真实纠偏 |
 | --- | --- | --- | --- |
@@ -461,6 +463,7 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | N | `prompts/raw-chains/142-book-title-material.json` | `prompts/142-book-title-material.md` | 成对书名号材料完整保留，两往返一次红→绿 |
 | O | `prompts/raw-chains/143-countdown-location-consistency.json` | `prompts/143-countdown-location-consistency.md` | 倒计时跨年与自然日差、空地点口径统一 |
 | P | `prompts/raw-chains/144-metrics-and-icon.json` | `prompts/144-metrics-and-icon.md` | 页面验证数字分集合口径与站点图标 |
+| Q | `prompts/raw-chains/145-welcome-preview-consistency.json` | `prompts/145-welcome-preview-consistency.md` | 欢迎页预览材料与时间口径、老示例幂等刷新 |
 
 原始会话 JSON 只存 `role` 与 `content`，不含模型名、时间戳或 token 用量，不能仅凭 JSON 独立证明调用的具体模型；模型口径以 `scripts/ai-patch.mjs` 与技术文档如实说明为准。
 
