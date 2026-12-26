@@ -74,10 +74,29 @@ check("消防演练活动事项材料状态为ok", drillItems.map((i) => i.statu
 check("消防演练材料在原文中有依据",
   drillItems.every((i) => Array.isArray(i.evidence?.fields?.materials)), true);
 
-// 5. 金丝雀：注入旧实现的错误输出，确认上述断言会报红
+// 5. 第八轮评审旧反例：成对书名号材料必须完整保留，孤立后缀不得单列
+const BOOK_TITLE =
+  "关于报送国家助学金申请材料的通知\n各学院：\n请各学院于12月27日下午5点前将《国家助学金申请表》和家庭经济困难证明复印件报送至学生资助管理中心A301办公室。评审会定于12月28日举行，具体安排另行通知。";
+const BOOK_TITLE_TWO =
+  "请于12月27日前填写《参与意向登记表》和《报名表》。";
+check("助学金通知总清单保留完整书名号且不拆孤立复印件",
+  extractNotice(BOOK_TITLE).materials,
+  ["《国家助学金申请表》", "家庭经济困难证明复印件"]);
+check("助学金通知事项名与事项材料保留完整书名号",
+  [
+    allItemNames(itemsOf(BOOK_TITLE))[0],
+    matNames(itemsOf(BOOK_TITLE)).flat(),
+  ],
+  ["提交《国家助学金申请表》", ["《国家助学金申请表》", "家庭经济困难证明复印件"]]);
+check("两项成对书名号材料都完整保留",
+  extractNotice(BOOK_TITLE_TWO).materials,
+  ["《参与意向登记表》", "《报名表》"]);
+
+// 6. 金丝雀：注入旧实现的错误输出，确认上述断言会报红
 const badNegMaterials = [["一寸照片"]];
 const badTowelMaterials = [[]];
 const badDrillMaterials = [[]];
+const badBookMaterials = ["《国家助学金申请表", "家庭经济困难证明复印件"];
 const canaryNegRed =
   JSON.stringify(badNegMaterials) !== JSON.stringify(matNames(itemsOf(NEG_CARRY)));
 const canaryTowelRed =
@@ -87,6 +106,9 @@ const canaryDrillRed =
 check("金丝雀一旧否定材料输出被判红", canaryNegRed, true);
 check("金丝雀二旧携带材料空输出被判红", canaryTowelRed, true);
 check("金丝雀三旧消防演练材料空输出被判红", canaryDrillRed, true);
+check("金丝雀四旧书名号截断输出被判红",
+  JSON.stringify(badBookMaterials) !==
+    JSON.stringify(extractNotice(BOOK_TITLE).materials), true);
 
 console.log(`MATERIAL_INVARIANT_TEST_OK=${total - failed} BAD=${failed} TOTAL=${total}`);
 if (failed > 0) process.exit(1);

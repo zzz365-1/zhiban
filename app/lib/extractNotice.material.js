@@ -149,8 +149,16 @@ function stripParentheses(text) {
 function trimPunctuation(s) {
   let start = 0;
   let end = s.length;
-  while (start < end && PUNCT_CHARS.includes(s[start])) start++;
-  while (end > start && PUNCT_CHARS.includes(s[end - 1])) end--;
+  while (start < end && PUNCT_CHARS.includes(s[start])) {
+    // 保护成对书名号的左括号：保留它，不向内跳过
+    if (s[start] === "《") break;
+    start++;
+  }
+  while (end > start && PUNCT_CHARS.includes(s[end - 1])) {
+    // 保护成对书名号的右括号：保留它，不向外跳过
+    if (s[end - 1] === "》") break;
+    end--;
+  }
   return s.slice(start, end);
 }
 
@@ -983,7 +991,35 @@ export function extractMaterials(text) {
 
   const merged = mergeAdjacentCandidates(candidates);
   const deduped = dedupeCandidates(merged);
-  return deduped.map((w) => attachMaterialPrefix(w, noParens));
+  return deduped.map((w) => {
+    const prefixed = attachMaterialPrefix(w, noParens);
+    // 【成对书名号右括号补齐】
+    // 白名单补限定词能吃到《，但》在白名单词之外，会漏掉。
+    // 若候选以《 开头、且 noParens 中该处紧跟》，把》补回，形成完整《名称》。
+    if (prefixed && prefixed.startsWith("《") && !prefixed.endsWith("》")) {
+      const at = noParens.indexOf(prefixed);
+      if (at !== -1 && noParens[at + prefixed.length] === "》") {
+        return prefixed + "》";
+      }
+    }
+    // 【成对书名号统一还原】
+    // 口径不一致的根源：白名单词根补限定词是否吃到《、是否被 30 字/刹车
+    // 退回成纯词根，取决于前后文，不能保证候选区间一定含《。
+    // 所以这里不分路径、不看候选自身带没带《，一律回原文核对：
+    //   若原文里存在 《 + 该材料名 + 》 这种被成对书名号完整包住的写法，
+    //   就返回带书名号的版本；否则原样返回，不动普通材料。
+    // 【为什么用 indexOf 整串核对，不做字符串拼接 or startsWith 判断】
+    //   拼接或只看开头会把不带书名号的材料误判；整串匹配要求
+    //   《名称》四面紧邻，只有原文确实成对包着才命中，身份证复印件
+    //   这类普通材料永远命中不了，不会被误伤。
+    if (prefixed && prefixed.indexOf("《") === -1 && prefixed.indexOf("》") === -1) {
+      const wrapped = "《" + prefixed + "》";
+      if (noParens.indexOf(wrapped) !== -1) {
+        return wrapped;
+      }
+    }
+    return prefixed;
+  });
 }
 
 // ---------- 面向对象 ----------
