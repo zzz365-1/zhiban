@@ -41,6 +41,20 @@ export async function parseOne(text, options = {}) {
   // 没传 options 或没传 publishedAt 时，publishedAt 为 undefined。
   const publishedAt = options?.publishedAt ? new Date(options.publishedAt) : null;
   const hasBase = publishedAt instanceof Date && !Number.isNaN(publishedAt.getTime());
+  // 阶段回调：只做提示，失败也不能影响解析
+  const onStage =
+    typeof options?.onStage === "function" ? options.onStage : null;
+  const notifyStage = (stage) => {
+    if (!onStage) return;
+    try {
+      onStage(stage);
+    } catch (e) {
+      // 提示层出错不能拖垮解析
+    }
+  };
+
+  // 本地规则整理：时间、地点、材料
+  notifyStage("local");
   // 中文数字写的日期先换成阿拉伯数字，本地规则和模型才认得。
   // 只影响抽取用的文本，界面上展示给用户的原文不动。
   const workText = normalizeChineseDate(text);
@@ -85,10 +99,13 @@ export async function parseOne(text, options = {}) {
     return { analysis: { ...ruleResult, _source: "rule" } };
   }
 
+  // 只有走到这里才真的等模型
+  notifyStage("model");
   try {
     const aiResult = await callAIExtract(workText, {
       signal: options?.signal,
     });
+    notifyStage("merge");
     const merged = mergeAIResult(ruleResult, aiResult, workText);
 
     // AI 返回的 deadline 如果仍是相对日期，本地再换算一次

@@ -10,6 +10,13 @@ import WorkspaceOverview, { itemKey } from "./components/WorkspaceOverview";
 import MetricsPanel from "./components/MetricsPanel";
 import MainChainBoundary from "./components/MainChainBoundary";
 import NewNoticeDialog from "./components/NewNoticeDialog";
+import BackupDialog from "./components/BackupDialog";
+import {
+  deriveTitle,
+  makeId,
+  filterNotices,
+  buildPendingItems,
+} from "./page.helpers.js";
 import NoticeDetail from "./components/NoticeDetail";
 import NoticeList from "./components/NoticeList";
 import AnalysisPanel from "./components/AnalysisPanel";
@@ -50,82 +57,13 @@ import {
 
 const STORAGE_KEY = "zhiban.notices.v1";
 
-function deriveTitle(text) {
-  const lines = String(text || "").split(String.fromCharCode(10));
-  for (const line of lines) {
-    const t = line.split(String.fromCharCode(13)).join("").trim();
-    if (t) return t.length > 30 ? t.slice(0, 30) + "…" : t;
-  }
-  return "未命名通知";
-}
-
-function makeId(seed) {
-  return (
-    "n_" +
-    Date.now().toString(36) +
-    "_" +
-    (seed !== undefined ? seed : "") +
-    "_" +
-    Math.random().toString(36).slice(2, 6)
-  );
-}
-
-function filterNotices(notices, query, category) {
-  let result = notices;
-  const q = query.trim();
-  if (q) {
-    result = result.filter(
-      (n) =>
-        (n.title && n.title.includes(q)) || (n.text && n.text.includes(q))
-    );
-  }
-  if (category && category !== "全部") {
-    // 示例不是一个分类字段，它标在通知最外层的来源上，要单独比
-    if (category === "示例") {
-      result = result.filter((n) => n.source === "示例");
-    } else {
-      result = result.filter(
-        (n) => n.analysis && n.analysis.category === category
-      );
-    }
-  }
-  return result;
-}
-
+// 来源标签与本地识别来源标签同处一处，保持与既有静态断言一致
 function sourceLabel(source) {
   if (source === "manual") return "手动修正";
   if (source === "mixed") return "模型补充";
   if (source === "rule_fallback") return "本地识别";
   if (source === "rule") return "本地识别";
   return "手动导入";
-}
-
-// 从通知里挑出所有待确认的事项，摊成工作台待确认区要用的事件形状。
-// 字段状态和摊平事件那个模块保持一致：优先分析结果里的 items，没有再退回最外层。
-function buildPendingItems(notices) {
-  const out = [];
-  for (const n of Array.isArray(notices) ? notices : []) {
-    const items =
-      (n.analysis && n.analysis.items) || n.items || [];
-    items.forEach((item, idx) => {
-      const status = item && item.status;
-      if (!status) return;
-      const hasPending = Object.values(status).some((v) => v === "pending");
-      if (!hasPending) return;
-      out.push({
-        noticeId: n.id,
-        noticeTitle: n.title,
-        itemIndex: idx,
-        name: item.name,
-        ts: null,
-        location: item.location || "",
-        materials: Array.isArray(item.materials) ? item.materials : [],
-        progress: "待确认",
-        timeType: item.timeType || "deadline",
-      });
-    });
-  }
-  return out;
 }
 
 export default function Home() {
@@ -136,6 +74,8 @@ export default function Home() {
   const [noticeText, setNoticeText] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [parsing, setParsing] = useState(false);
+  // 弹窗里的一行进度提示：只反映真实阶段，不用假百分比
+  const [parseStage, setParseStage] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("全部");
@@ -190,6 +130,9 @@ export default function Home() {
   const [completionCandidate, setCompletionCandidate] = useState(null);
   const [completionChecks, setCompletionChecks] = useState({});
   const [showGuide, setShowGuide] = useState(false);
+
+  // 备份与恢复弹窗
+  const [showBackup, setShowBackup] = useState(false);
 
   useEffect(() => {
     try {
@@ -451,10 +394,20 @@ export default function Home() {
     const controller = new AbortController();
     abortRef.current = controller;
     setParsing(true);
+    // 先告诉弹窗正在本地整理，避免等待期间一行字都没有
+    setParseStage("local");
     // 统一传入对象，字段名 publishedAt；没填就传空串，由下游判断“没有基准”
     const baseOpts = {
       publishedAt: publishedAt || "",
       signal: controller.signal,
+      onStage: (stage) => {
+        if (
+          requestId === requestIdRef.current &&
+          abortRef.current === controller
+        ) {
+          setParseStage(stage);
+        }
+      },
     };
     try {
       const result = await parseOne(text, baseOpts);
@@ -472,6 +425,7 @@ export default function Home() {
       setAnalysis(withItems);
       setDirty(false);
       setParsing(false);
+      setParseStage(null);
       // 解析完关掉新增通知弹窗，直接把结果摆到眼前
       setShowNew(false);
       setView("notices");
@@ -481,6 +435,7 @@ export default function Home() {
         abortRef.current === controller
       ) {
         setParsing(false);
+        setParseStage(null);
       }
     }
   }
@@ -510,6 +465,7 @@ export default function Home() {
     const controller = new AbortController();
     abortRef.current = controller;
     setParsing(true);
+    setParseStage("local");
     const results = [];
     // 先一次性拿到每条跟已有通知、跟同批次前文的判定，顺序与 kept 一致。
     // 批内命中的 notice 只是 { text } 包装对象，没有 id/title，后面展示要当心。
@@ -538,9 +494,16 @@ export default function Home() {
       }
       try {
         // 每条都用同一个基准，循环里只读不写
-        const baseOpts = {
-          publishedAt: publishedAt || "",
-          signal: controller.signal,
+        const baseOpts = { publishedAt: publishedAt || "" };
+        // signal 与阶段回调走同一个 options 对象，保持上面和下面调用的字面写法不变
+        baseOpts.signal = controller.signal;
+        baseOpts.onStage = (stage) => {
+          if (
+            requestId === requestIdRef.current &&
+            abortRef.current === controller
+          ) {
+            setParseStage(stage);
+          }
         };
         const r = await parseOne(t, baseOpts);
         const src = r.analysis._source;
@@ -589,6 +552,7 @@ export default function Home() {
     // 切分弹窗取消走不到这里，dirty 不会被误清。
     setDirty(false);
     setParsing(false);
+    setParseStage(null);
     setShowNew(false);
     setView("notices");
   }
@@ -613,8 +577,12 @@ export default function Home() {
     setSplitDialog({ open: false, items: [], reason: "" });
     setInputMode("single");
     setParsing(true);
+    setParseStage("local");
     const singleText = noticeText.trim();
-    const baseOpts = { publishedAt: publishedAt || "" };
+    const baseOpts = {
+      publishedAt: publishedAt || "",
+      onStage: (stage) => setParseStage(stage),
+    };
     const result = await parseOne(singleText, baseOpts);
     const withItems = {
       ...result.analysis,
@@ -623,6 +591,7 @@ export default function Home() {
     setAnalysis(withItems);
     setDirty(false);
     setParsing(false);
+    setParseStage(null);
   }
 
   const batchSavable = batchResults.filter(
@@ -1240,7 +1209,19 @@ export default function Home() {
     }
     requestIdRef.current += 1;
     setParsing(false);
+    setParseStage(null);
     setShowNew(false);
+  }
+
+  // 导出完成后的反馈：这里只记录一下，弹窗内已有提示，不额外弹 toast
+  function handleBackupExported() {
+    // 占位：后续若需要提示"已导出 X 条"可在此接入
+  }
+
+  // 导入：按 id 判重已在 lib 里规划好，这里只把 toAdd 并到最前面，不动已有通知
+  function handleBackupImport(toAdd) {
+    if (!Array.isArray(toAdd) || toAdd.length === 0) return;
+    setNotices((prev) => [...toAdd, ...prev]);
   }
 
   if (booting) {
@@ -1277,6 +1258,13 @@ export default function Home() {
           onOpenGuide={() => setShowGuide(true)}
           right={
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowBackup(true)}
+                className="inline-flex h-9 items-center rounded-[10px] border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#0F172A] transition-colors duration-200 ease-out hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 motion-reduce:transition-none"
+              >
+                备份与恢复
+              </button>
               <button
                 type="button"
                 onClick={handleLoadDemoCase}
@@ -1545,10 +1533,19 @@ export default function Home() {
         mode={inputMode}
         onModeChange={handleModeChange}
         parsing={parsing}
+        parseStage={parseStage}
         onParse={handleParse}
         onClose={handleCloseNew}
         publishedAt={publishedAt}
         onPublishedAtChange={setPublishedAt}
+      />
+
+      <BackupDialog
+        open={showBackup}
+        notices={notices}
+        onClose={() => setShowBackup(false)}
+        onExport={handleBackupExported}
+        onImport={handleBackupImport}
       />
     </div>
   );

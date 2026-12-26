@@ -10,6 +10,12 @@ const MODES = [
   { key: "multi", label: "多通知" },
 ];
 
+const STAGE_TEXT = {
+  local: "正在本地整理时间、地点和材料…",
+  model: "本地有拿不准的地方，正在请模型核对…",
+  merge: "正在生成办理事项并回原文核对…",
+};
+
 export default function NewNoticeDialog({
   open,
   value,
@@ -17,6 +23,7 @@ export default function NewNoticeDialog({
   mode,
   onModeChange,
   parsing,
+  parseStage,
   onParse,
   onClose,
   publishedAt,
@@ -156,6 +163,17 @@ export default function NewNoticeDialog({
       <p className="mt-2.5 text-[12px] leading-relaxed text-[#64748B]">
         {hint}
       </p>
+
+      {/* 解析进度：只显示真实阶段，解析完成后整行收起 */}
+      {parsing && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-2 text-[12px] leading-relaxed text-[#2563EB]"
+        >
+          {STAGE_TEXT[parseStage] || STAGE_TEXT.local}
+        </p>
+      )}
 
       {/* 通知发布日期（选填）：只作换算基准，留空则保持待确认 */}
       <div className="mt-3">
