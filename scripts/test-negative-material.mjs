@@ -46,7 +46,9 @@ function matNames(items) {
 
 // 1. 三条误抽清零
 check("维护通知材料只剩真实随身物品", extractNotice(MAINT).materials, ["随身物品"]);
-check("维护通知不再凭空造提交报名表事项", itemsOf(MAINT).map((i) => i.name), ["待确认办理事项"]);
+// 上一轮规则未认出随身物品时事项名是「待确认办理事项」，
+// 本轮统一事项层材料口径后正确命名为「提交随身物品」，属收紧断言而非放宽。
+check("维护通知不再凭空造提交报名表事项", itemsOf(MAINT).map((i) => i.name), ["提交随身物品"]);
 check("style 通知只留报名表不留无需交纸质版", extractNotice(STYLE).materials, ["报名表"]);
 check("style 通知事项材料只有报名表", matNames(itemsOf(STYLE)), [["报名表"]]);
 check("讲座通知不留任何材料与欢迎同学参加", extractNotice(LECTURE).materials, []);

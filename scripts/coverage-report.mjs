@@ -36,7 +36,7 @@ if (!existsSync(SRC)) {
   process.exit(1);
 }
 
-const raw = readFileSync(SRC, "utf8");
+const raw = readFileSync(SRC, "utf8").replace(/\r\n?/g, "\n");
 const parts = raw.split(/\*\*第(\d+)条\*\*/).slice(1);
 const items = [];
 for (let i = 0; i < parts.length; i += 2) {
@@ -64,7 +64,7 @@ if (items.length === 0) {
 // 接模型路径的逐条结果从已有报告里读，没有报告就只报降级路径。
 const model = new Map();
 if (existsSync(REPORT)) {
-  const rep = readFileSync(REPORT, "utf8");
+  const rep = readFileSync(REPORT, "utf8").replace(/\r\n?/g, "\n");
   const blocks = rep.split(/第(\d+)条 来源:/).slice(1);
   for (let i = 0; i < blocks.length; i += 2) {
     const seg = blocks[i + 1].split("\n")[1] || "";
@@ -115,6 +115,55 @@ for (const it of items) {
 
 function pct(a, b) {
   return b === 0 ? "-" : Math.round((a / b) * 100) + "%";
+}
+
+// ---------- 关键数值硬断言 ----------
+//
+// 【为什么要在打印之前做】
+// 覆盖率脚本的职责是把「应该多少 / 实际多少」写清楚，不是「有数就算过」。
+// 之前没有任何断言：某天本地规则误伤若干条、或模型报告字段读空（如 CRLF 下 68→0），
+// 脚本照常打表并 exit 0，离线套件看到“脚本跑完了”就误判通过。
+// 这里把八个已经被人工核过、且在 LF 与 CRLF 两种行尾下都一致的数值
+// 逐一逐字比对；任何一个不等就打印清楚哪一项、期望多少、实际多少，
+// 然后非零退出。不做「大于零」这类宽松判断，不做白名单豁免，
+// 也不允许任何一行被静默跳过——只要数值变了，就是需要人来看的事。
+//
+// 【为什么是这八个】
+//   items.length      素材总条数 —— 素材解析出漏条、重复条会直接影响分母。
+//   judgeDateN       人工判有截止日期的分母，掉数说明判断区解析出了状况。
+//   judgeLocN        人工判有地点的分母，同上。
+//   model.size       读到的已有报告条数，掉数说明报告文件的行尾/格式读坏了，
+//                    这次 CRLF 误读成 0 就是这一类。
+//   localDateHit     本地规则截止日期命中数。
+//   localLocHit      本地规则地点命中数。
+//   modelDateHit     接模型路径截止日期命中数。
+//   modelLocHit      接模型路径地点命中数（这次 CRLF 下 68→0 的受害项，必检）。
+// 八个都锁住，任一子口径退化都会被即时抓住，不会靠“其余路径还能打表”蒙混过去。
+const EXPECTED = {
+  "素材条数": { actual: items.length, expected: 100 },
+  "人工判有截止日期条数": { actual: judgeDateN, expected: 91 },
+  "人工判有地点条数": { actual: judgeLocN, expected: 70 },
+  "读到的已有报告条数": { actual: model.size, expected: 100 },
+  "降级路径截止日期命中": { actual: localDateHit, expected: 85 },
+  "降级路径地点命中": { actual: localLocHit, expected: 68 },
+  "接模型路径截止日期命中": { actual: modelDateHit, expected: 88 },
+  "接模型路径地点命中": { actual: modelLocHit, expected: 68 },
+};
+let assertionFailed = false;
+for (const label of Object.keys(EXPECTED)) {
+  const { actual, expected } = EXPECTED[label];
+  if (actual !== expected) {
+    assertionFailed = true;
+    console.error(
+      "[覆盖率断言失败] " + label + "：期望 " + expected + "，实际 " + actual
+    );
+  }
+}
+if (assertionFailed) {
+  console.error(
+    "关键数值不符，覆盖率报告不作数；请先查清上面每一项的成因再跑。"
+  );
+  process.exit(1);
 }
 
 console.log("========== 覆盖率实测 ==========");

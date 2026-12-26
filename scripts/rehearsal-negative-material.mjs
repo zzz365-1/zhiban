@@ -49,6 +49,18 @@ const CASES = [
     mustHave: ["纸质版"],
     mustNotHave: ["无需提交纸质版"],
   },
+  {
+    label: "第五轮否定携带不入事项",
+    text: "关于报到的通知\n不用带一寸照片，需带学生证。",
+    mustHave: ["提交学生证"],
+    mustNotHave: ["一寸照片"],
+  },
+  {
+    label: "第五轮携带毛巾参加活动",
+    text: "关于户外活动的通知\n请携带毛巾参加活动。",
+    mustHave: ["毛巾"],
+    mustNotHave: ["毛巾参加活动"],
+  },
 ];
 
 const EDGE = [

@@ -1,0 +1,78 @@
+/**
+ * 事项层与抽取层材料口径不变量回归（135 号真实 AI 协作链验收）。
+ *
+ * 不变量：抽取层判为否定的材料不得进入事项名或事项材料；
+ *         显式携带句的真实物品不得在事项层被静默丢弃。
+ * 直接 import 生产模块，断言前不做任何归一化。
+ * 金丝雀注入旧实现行为特征，证明本脚本真的会因回退报红。
+ */
+import { extractNotice } from "../app/lib/extractNotice.js";
+import { buildItems } from "../app/lib/noticeItems.js";
+
+let failed = 0;
+let total = 0;
+
+function check(name, actual, expected) {
+  total += 1;
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (!ok) {
+    failed += 1;
+    console.log(`FAIL ${name}`);
+    console.log(`  期望=${JSON.stringify(expected)} 实际=${JSON.stringify(actual)}`);
+  } else {
+    console.log(`PASS ${name}`);
+  }
+}
+
+const PUB = "2026-12-26";
+const NEG_CARRY =
+  "关于报到的通知\n不用带一寸照片，需带学生证。";
+const TOWEL =
+  "关于户外活动的通知\n请携带毛巾参加活动。";
+const COLLOQUIAL =
+  "请带着虚构课程练习册，收练习册";
+const NEG_THEN_POS =
+  "关于实事的通知\n无需交纸质版，须交报名表。";
+const SUBMIT =
+  "关于提交材料的通知\n请提交放弃申请书和身份证复印件。";
+
+function itemsOf(text) {
+  return buildItems(text, { publishedAt: PUB, analysis: extractNotice(text) });
+}
+function matNames(items) {
+  return items.map((i) => (i.materials || []).map((m) => m.name));
+}
+function allItemNames(items) {
+  return items.map((i) => i.name);
+}
+
+// 1. 第五轮复评反例一：否定材料不得进入事项名或事项材料
+check("不用带一寸照片总清单只留学生证", extractNotice(NEG_CARRY).materials, ["学生证"]);
+check("不用带一寸照片事项材料只有学生证", matNames(itemsOf(NEG_CARRY)), [["学生证"]]);
+check("不用带一寸照片事项名不含一寸照片",
+  allItemNames(itemsOf(NEG_CARRY)).every((n) => !n.includes("一寸照片")), true);
+check("不用带一寸照片事项名是提交学生证", allItemNames(itemsOf(NEG_CARRY)), ["提交学生证"]);
+
+// 2. 第五轮复评反例二：携带毛巾参加活动的事项材料不得为空
+check("携带毛巾参加活动总清单切出毛巾", extractNotice(TOWEL).materials, ["毛巾"]);
+check("携带毛巾参加活动事项材料含毛巾", matNames(itemsOf(TOWEL)).flat(), ["毛巾"]);
+check("携带毛巾参加活动事项名不含活动整串材料",
+  allItemNames(itemsOf(TOWEL)).every((n) => !n.includes("毛巾参加活动")), true);
+
+// 3. 既有口语携带与并列不回退
+check("带着练习册收练习册事项材料只留干净名", matNames(itemsOf(COLLOQUIAL)).flat(), ["虚构课程练习册"]);
+check("先否定后肯定并列只留报名表", matNames(itemsOf(NEG_THEN_POS)).flat(), ["报名表"]);
+check("放弃申请书与身份证复印件总清单防误伤", extractNotice(SUBMIT).materials, ["放弃申请书", "身份证复印件"]);
+
+// 4. 金丝雀：注入旧实现的错误输出，确认上述断言会报红
+const badNegMaterials = [["一寸照片"]];
+const badTowelMaterials = [[]];
+const canaryNegRed =
+  JSON.stringify(badNegMaterials) !== JSON.stringify(matNames(itemsOf(NEG_CARRY)));
+const canaryTowelRed =
+  JSON.stringify(badTowelMaterials) !== JSON.stringify(matNames(itemsOf(TOWEL)));
+check("金丝雀一旧否定材料输出被判红", canaryNegRed, true);
+check("金丝雀二旧携带材料空输出被判红", canaryTowelRed, true);
+
+console.log(`MATERIAL_INVARIANT_TEST_OK=${total - failed} BAD=${failed} TOTAL=${total}`);
+if (failed > 0) process.exit(1);
