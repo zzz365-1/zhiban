@@ -1349,6 +1349,15 @@ const NON_MATERIAL_PHRASES = [
 
 function isNonMaterialPhrase(s) {
   if (!s) return false;
+
+  // 【整词拦截：候选词本身就是「材料 / 附件 / 文件」这三个光秃秃的词】
+  // 真实踩过坑：本次讲座无需提交任何材料 → 清掉「任何」后剩「材料」，
+  //   不是任何要交的东西；关于提交材料的通知 的标题里也剩一个「材料」。
+  // 为什么不能用 includes 把「材料」塞进 NON_MATERIAL_PHRASES：
+  //   证明材料、申报材料、报名表材料 里都含「材料」，整串匹配会把真材料误杀。
+  //  所以只做整词相等判断，不做包含判断。
+  if (s === "材料" || s === "附件" || s === "文件") return true;
+
   for (const p of NON_MATERIAL_PHRASES) {
     if (s.includes(p)) return true;
   }
@@ -1359,8 +1368,9 @@ function isNonMaterialPhrase(s) {
 // 【为什么只认开头，不整串找】
 //   真材料名里不会以否定副词开头。全程扫会误伤「放弃申请书」「不迟到承诺书」这类
 //   以否定字样作材料名的情形，所以只做锚定开头判断。
+// 与 NEGATION_BEFORE_RE 同一套口径：不用单字「免」，用完整否定写法。
 const NEGATION_LEAD_RE = new RegExp(
-  "^(?:无需|无须|不需要|不需|不必|不用|不得|免于|免)[ ]*"
+  "^(?:无需|无须|不需要|不需|不必|不用|不得|免于|免交|免收|免除|免去)[ ]*"
 );
 
 // 否定句命中判定：在候选「开头」或「紧邻前方」出现否定引导词才算，
@@ -1370,8 +1380,19 @@ const NEGATION_LEAD_RE = new RegExp(
 //   不能因为同一段里有「无需」就一刀切掉整段；否则会把「否定句」后面的
 //   正常列举项（如「无需交纸质版，须交报名表」）里的报名表连带删掉。
 //   做法：只看候选前 12 个字以内、且不与候选之间存在句读标点的那一小段。
+// 【单字「免」太宽，会误吃「免冠」「免试」「免修」】
+// 真实踩过坑：一寸免冠照片、身份证复印件 → 免冠的「免」被当否定引导词，
+//   把顿号后面的身份证复印件一并判成否定语境，白名单分支直接剔掉。
+// 做法：把单字「免」换成明确的否定短词，且后面要么紧跟提交/携带类动词，
+//   要么否定词本身已经含「免于/免交/免收/免除/免去」这类完整说法。
+// 不用单字「免」，也不加「免试/免冠/免修」，避免把材料名本身当否定。
 const NEGATION_BEFORE_RE = new RegExp(
-  "(?:无需|无须|不需要|不需|不必|不用|不得|免于|免)[ ]*"
+  "(?:无需|无须|不需要|不需|不必|不用|不得)" +
+    "[ ]*(?:提前|及时|马上|立刻|立即|再|另行|另外|务必|必须)?[ ]*" +
+    "(?:提交|报送|上交|递交|携带|附上|提供|上传|交|带)?[ ]*" +
+    "|(?:免于|免交|免收|免除|免去)" +
+    "[ ]*(?:提前|及时|马上|立刻|立即|再|另行|另外|务必|必须)?[ ]*" +
+    "(?:提交|报送|上交|递交|携带|附上|提供|上传|交|带)?[ ]*"
 );
 
 function isNegatedMaterialItem(item, text) {
@@ -1381,27 +1402,39 @@ function isNegatedMaterialItem(item, text) {
 
   // 情形 B：候选紧邻前方（同一小句内）有否定引导词，
   // 如「无需提交任何材料」里的「任何材料」。
-  // 只在原文里找到这个候选首次出现的位置，向前回看至多 12 个字，
-  // 遇到句读标点就停，避免跨句误伤。
-  const idx = text.indexOf(item);
-  if (idx === -1) return false;
-  let start = idx;
-  const back = Math.max(0, idx - 12);
-  for (let i = idx - 1; i >= back; i--) {
-    const ch = text[i];
-    if (ch === "，" || ch === "。" || ch === "；" || ch === ";" ||
-        ch === "！" || ch === "？" || ch === LF) {
-      break;
-    }
-    start = i;
-  }
-  const prefix = text.slice(start, idx);
-  if (!NEGATION_BEFORE_RE.test(prefix)) return false;
+  //
+  // 【为什么不能只看首次出现】
+  // 真实踩过坑：本次讲座无需提交纸质版，请务必在12月20日前提交纸质版。
+  //   同一个「纸质版」出现两次：前一次被「无需」否定，后一次是「请务必…提交」。
+  //   原来 text.indexOf(item) 只找到前一次，判成否定语境，
+  //   把后面真正要交的那次也连带删掉了，材料变成空。
+  // 做法：枚举文本里候选的每一次出现，只要有一次其紧邻前方（同一小句、
+  //   12 字内）不是否定引导词，就认为至少有一处是肯定语境，不剔除。
+  let cursor = 0;
+  let sawOccurrence = false;
+  while (true) {
+    const idx = text.indexOf(item, cursor);
+    if (idx === -1) break;
+    sawOccurrence = true;
 
-  // 否定词与候选之间若还夹着「提交 / 携带 / 交 / 提供 / 上传 / 报送」等动作，
-  // 说明这是「无需提交X」结构，X 才该被剔；若只是「无需」后跟普通词，
-  // 例如「无需请假」（候选若是「请假」），仍然判为否定语境下的误抽。
-  // 这里不再细拆，直接按否定语境处理。
+    let start = idx;
+    const back = Math.max(0, idx - 12);
+    for (let i = idx - 1; i >= back; i--) {
+      const ch = text[i];
+      if (ch === "，" || ch === "。" || ch === "；" || ch === ";" ||
+          ch === "！" || ch === "？" || ch === LF) {
+        break;
+      }
+      start = i;
+    }
+    const prefix = text.slice(start, idx);
+    if (!NEGATION_BEFORE_RE.test(prefix)) return false;
+
+    cursor = idx + item.length;
+  }
+  if (!sawOccurrence) return false;
+
+  // 所有出现都落在否定语境里，才判为误抽。
   return true;
 }
 
@@ -1433,8 +1466,18 @@ function cleanMaterialItem(s, sourceText) {
   // 真实踩过坑：还要带一支黑色笔到现场，被拆项拆成 还要带一支黑色笔，
   // 副词和动词一起留在材料名里。剥掉之后再由下面的量词规则去掉一支。
   // 只剥确定的动词与它前面的副词，材料名本身不会被切。
+  // 【连接词与情态词都要保留】
+  // 真实踩过坑：还要带一支黑色笔 → 改动八里现有「还|再|另|又|同时」那一前缀
+  //   被改动 B 的「请|务必|必须|需|须|应」覆盖掉了，「还要带」没剥掉。
+  // 这里把两组并成一组：连接词（还/再/另/又/同时/但/而/并/且）
+  //  + 情态词（要/需/须/应/请/务必/必须）+ 可选的时间短语 + 提交/携带动词。
+  // 只用确定的礼貌词/情态词/时间短语/提交动词，不建通用动作词黑名单。
   t = t.replace(
-    new RegExp("^(?:还|再|另|又|同时)?(?:要|需|须|应)?(?:携带|带上|带|附上|提供|提交|上交|递交)"),
+    new RegExp(
+      "^(?:但(?:是)?|而|并|且|还|再|另|又|同时)*(?:要|需|须|应|请|务必|必须)*" +
+        "(?:在)?(?:[ ]*[0-9一二三四五六七八九十两]+[ ]*[月日号寸天号点时:：/0-9 ]*[前内])?" +
+        "(?:要|需|须|应|请|务必|必须)*(?:携带|带上|带好|带着|带|附上|提供|提交|上交|递交|交)"
+    ),
     ""
   );
   if (!t) return null;
@@ -1461,6 +1504,21 @@ function cleanMaterialItem(s, sourceText) {
   );
   t = trimPunctuation(t);
 
+  // 【句尾语气词是收尾不是材料名的一部分，在所有路径的出口统一剥】
+  // 真实踩过坑：比赛当天请携带学生证即可 → 携带捕获段「学生证即可」，
+  //   collectVerbListCandidates 的 afterVerb 剥了即可，但 extractCarryItems 这条
+  //   不经过那里，学生证即可还是漏出来。
+  // 做法：把剥即可放进 cleanMaterialItem 出口，任何路径进来都会清。
+  for (let k = 0; k < 2; k++) {
+    const beforeK = t;
+    t = t.replace(
+      new RegExp("(?:即可|就行|便可|就好|便好)[ ]*$"),
+      ""
+    ).trim();
+    if (t === beforeK) break;
+  }
+  t = trimPunctuation(t);
+
   // 【动作与到达边界硬切】
   // 真实踩过坑：携带本人身份证和学生证到体育馆一层完成采集。
   // 按和字切成两段，后一段是「学生证到体育馆一层完成采集」，
@@ -1468,8 +1526,11 @@ function cleanMaterialItem(s, sourceText) {
   // 做法：在单项里找第一个到达类介词或动作词，从这里一刀切断。
   // 只认明确的到达与提交动作，单字泛词一概不收，避免切坏材料名本身。
   {
+    // 「入场 / 进场 / 到场」是到达类地点动作，后面跟的不是材料名的一部分。
+    // 真实踩过坑：请提前带好身份证入场 → 抽出「身份证入场」。
+    // 只加这几个明确的到达词，不动泛动作词表。
     const MATERIAL_BOUNDARY = new RegExp(
-      "(?:到|至|前往|送达|送至|交至|交到|交回|提交|报送|上交|递交|完成|进行)"
+      "(?:到|至|前往|送达|送至|交至|交到|交回|提交|报送|上交|递交|完成|进行|入场|进场|到场)"
     );
     const bm = t.match(MATERIAL_BOUNDARY);
     if (bm && bm.index > 0) {
@@ -1585,6 +1646,21 @@ function collectFormEndingCandidates(text) {
     }
 
     const start = m.index + (word.length - finalWord.length);
+
+    // 【表单结尾路径也要过出口否定判断与整词拦截】
+    // 真实踩过坑：无需提前提交报名表 → 白名单路径已剔掉报名表，
+    //   collectFormEndingCandidates 从「报名表」的表结尾重新抓了一条，
+    //   直接 push 没过 isNegatedMaterialItem，报名表从这一路漏出来。
+    // 用整篇原文做上下文（第二个参数传 text），与白名单路径同一套口径：
+    //   否定判断按多次出现版本，整词拦截按 isNonMaterialPhrase。
+    // 不动表单词表与截断刹车逻辑。
+    if (isNegatedMaterialItem(finalWord, text)) {
+      continue;
+    }
+    if (isNonMaterialPhrase(finalWord)) {
+      continue;
+    }
+
     candidates.push({ word: finalWord, start, end: m.index + word.length });
   }
   return candidates;
@@ -1663,9 +1739,15 @@ function collectMaterialCandidates(text) {
         let guard = 0;
         while (start > 0 && guard < 6) {
           if (MATERIAL_LEAD_STOP.has(text[start - 1])) break;
-          // 带上与带着是一个完整动作，不能把上或着单独吃进材料名。
+          // 带上/带着/带好 都是一个完整动作，不能把上/着/好单独吃进材料名。
+          // 真实踩过坑：请带好身份证 向前补限定词把「好」吃进来，抽出「好身份证」。
           const previousPair = text.slice(Math.max(0, start - 2), start);
-          if (previousPair === "带上" || previousPair === "带着") break;
+          if (
+            previousPair === "带上" ||
+            previousPair === "带着" ||
+            previousPair === "带好"
+          )
+            break;
           start--;
           guard++;
         }
@@ -1675,19 +1757,39 @@ function collectMaterialCandidates(text) {
         start += lead.length - leadNoNum.length;
 
         const fullWord = text.slice(start, idx + word.length);
-        if (
+        const finalWord =
           fullWord.length > 30 ||
           hasActionWordInLocation(fullWord) ||
           LEADING_STOP_RE.test(fullWord)
-        ) {
-          candidates.push({ word, start: idx, end: idx + word.length });
-        } else {
-          candidates.push({
-            word: fullWord,
-            start: start,
-            end: idx + word.length,
-          });
+            ? word
+            : fullWord;
+        const finalStart = finalWord === word ? idx : start;
+
+        // 【白名单路径也要过出口否定判断】
+        // 真实踩过坑：无需提前提交报名表 → 白名单命中「报名表」，直接 push，
+        //   没过 cleanMaterialItem 出口的 isNegatedMaterialItem，报名表漏了出来。
+        //   不用带一寸照片同理。
+        // 做法：在 push 之前按同一套否定语境判断过滤，用整篇原文做上下文。
+        if (isNegatedMaterialItem(finalWord, text)) {
+          idx = text.indexOf(word, idx + 1);
+          continue;
         }
+
+        // 【光秃秃的「材料/附件/文件」在白名单路径也要拦】
+        // 真实踩过坑：关于提交材料的通知 → 白名单命中「材料」直接 push，
+        //   neg=false（不在否定句里），isNonMaterialPhrase 整词判断没跑，
+        //   标题里剩一个孤立「材料」。
+        // 只做整词相等，证明材料/申报材料不等于「材料」，保留。
+        if (isNonMaterialPhrase(finalWord)) {
+          idx = text.indexOf(word, idx + 1);
+          continue;
+        }
+
+        candidates.push({
+          word: finalWord,
+          start: finalStart,
+          end: idx + word.length,
+        });
       }
       idx = text.indexOf(word, idx + 1);
     }
@@ -1776,8 +1878,13 @@ function dedupeCandidates(candidates) {
 
 function extractCarryItems(text) {
   const results = [];
+  // 【分支顺序决定匹配结果】
+  // 真实踩过坑：请带好身份证 → 请带 两字分支排在 带好 前面，先把「请带」吃掉，
+  //   捕获段从「好」开始，抽出「好身份证」。
+  // 三字词「请带好 / 需带好 / 须带好 / 另带好」必须排在两字「请带 / 需带…」之前，
+  // 这样「带好」整体被吃掉，「好」不会落进捕获段。
   const CARRY_RE = new RegExp(
-    "(?:携带|自备|需带|须带|请带|另带|带上|带着|带好|带(?!领|来|队|头|好))[ ]*([^。；;" + LF + "]{2,200})",
+    "(?:请带好|需带好|须带好|另带好|携带|自备|需带|须带|请带|另带|带上|带着|带好|带(?!领|来|队|头|好))[ ]*([^。；;" + LF + "]{2,200})",
     "g"
   );
   const SPLIT_RE = new RegExp(
@@ -1839,8 +1946,17 @@ function collectVerbListCandidates(text) {
 
   // 否定引导词。只用来判「这次匹配是不是落在否定句里」，
   // 与出口的 isNegatedMaterialItem 是两个用途，不合并。
+  // 否定引导词与提交/携带动词之间允许夹一两个修饰副词，
+  // 如「无需提前提交」「不用马上交」。只放行这几个明确副词，
+  // 不做泛匹配，避免把「无需请假，请提交简历」这类跨小句误判。
+  // 否定引导词与提交/携带动词之间允许夹一两个修饰副词（提前/马上…），
+  // 否则「无需提前提交报名表」里动词紧邻前方的是「提前」不是否定词，判不中。
+  // 「免」不用单字，与 NEGATION_BEFORE_RE 同一套口径。
   const NEG_BEFORE_VERB = new RegExp(
-    "(?:无需|无须|不需要|不需|不必|不用|不得|免于|免)[ ]*$"
+    "(?:无需|无须|不需要|不需|不必|不用|不得)[ ]*" +
+      "(?:提前|及时|马上|立刻|立即|再|另行|另外|务必|必须)?[ ]*$" +
+      "|(?:免于|免交|免收|免除|免去)[ ]*" +
+      "(?:提前|及时|马上|立刻|立即|再|另行|另外|务必|必须)?[ ]*$"
   );
   // 每个小段自己是否带新的提交/携带类动作。词表与捕获段一致，不加不减。
   const NEW_ACTION = new RegExp(
@@ -1911,11 +2027,49 @@ function collectVerbListCandidates(text) {
       // 【标题行不收】沿用原有规则
       if (new RegExp("^关于|通知$").test(raw)) continue;
 
+      // 【截到小段自身自带的提交动词之后、只取宾语】
+      // 真实踩过坑：无需提交纸质版，请务必在12月20日前提交纸质版。
+      //   肯定小段『请务必在12月20日前提交纸质版』自带提交动作，前面留，
+      //   但整段再交 cleanMaterialItem 时前面的引导又被剥了一遍，导致
+      //   纸质版走不到。
+      // 做法：小段里若出现提交/携带动词，只取动词之后到下一个分隔符为止的那段
+      //   （即真正的宾语），再交给清洗。不新增动作词，复用原来的 NEW_ACTION。
+      let segForClean = raw;
+      {
+        const na = raw.match(NEW_ACTION);
+        if (na && na.index !== undefined) {
+          let afterVerb = raw.slice(na.index + na[0].length);
+          // 动词后允许夹「一下/一些」等量词，剥掉再取；
+          // 到下一个句读/小段分隔符为止，避免把「即可」「欢迎…」并进来。
+          afterVerb = afterVerb.replace(
+            new RegExp("^[ ]*(?:一下|一些|点|些)?[ ]*"),
+            ""
+          );
+          // 【换行必须写进字符类里】
+          // 上一版写成 "[，。；;、！？]" + LF，拼完是「[标点]\n」——
+          // 字符类只含标点，\n 在类外当字面换行，且没有量词，
+          // 等价于「标点后面必须紧跟一个换行」才匹配。真实文本里标点后是中文，
+          // search 永远返回 -1，并列串整段不切，顿号列举两项粘成一个候选。
+          // 正确写法：LF 用变量拼进字符类，和标点处于同等地位。
+          const cutIdx = afterVerb.search(
+            new RegExp("[，。；;、！？" + LF + "]")
+          );
+          if (cutIdx !== -1) afterVerb = afterVerb.slice(0, cutIdx);
+          // 句末语气词「即可 / 就行 / 便可」是收尾，不是材料名的一部分。
+          afterVerb = afterVerb.replace(
+            new RegExp("(?:即可|就行|便可|就好|便好)[ ]*$"),
+            ""
+          );
+          afterVerb = afterVerb.trim();
+          if (afterVerb) segForClean = afterVerb;
+        }
+      }
+
       // 【第二个参数传回整篇原文】
       //   cleanMaterialItem 出口的 isNegatedMaterialItem 要按原文找候选
       //   前置 12 字内的否定引导词。传 raw 会让出口看不见「无需」，
       //   「无需交纸质版」这类主干会漏出来。
-      const item = cleanMaterialItem(raw, text);
+      const item = cleanMaterialItem(segForClean, text);
       if (item) results.push(item);
     }
   }
