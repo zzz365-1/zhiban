@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, Chip, StatusPill, Button } from "./ui/ZbUI.js";
-import { NO_TIME_NOTE } from "../lib/deadline.js";
+import { NO_TIME_NOTE, getRemainingDays } from "../lib/deadline.js";
 import {
   IconClock,
   IconPin,
@@ -53,10 +53,12 @@ function remainingLabel(ts, now, dateOnly = false) {
   if (diff < 0) {
     return { text: "已过期", tone: "neutral" };
   }
-  // 只有日期、不知道几点时，不按小时估算，退到按天说。
+  // 只有日期、不知道几点时，按自然日和通知列表用同一套算法，不抹零头。
   if (dateOnly) {
-    const days = Math.floor(diff / DAY_MS);
-    if (days < 1) return null;
+    const days = getRemainingDays(new Date(ts), new Date(now));
+    if (days === null) return null;
+    if (days < 0) return { text: "已过期", tone: "neutral" };
+    if (days === 0) return null;
     const tone = days <= 3 ? "warn" : "brand";
     return { text: "剩 " + days + " 天", tone };
   }

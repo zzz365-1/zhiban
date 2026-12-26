@@ -78,7 +78,8 @@ export function parseUserDateInput(input, baseDate = new Date()) {
 }
 
 /**
- * 从解析结果生成 Date（容错，用于机器提取的文本）。
+ * 从解析结果生成 Date（用于机器提取的文本）。
+ * 没写年份的月日一律按 baseDate 当年算，不推断年份。
  * 手动修改请用 parseUserDateInput 先严格校验。
  */
 export function buildDeadlineDate(deadline, time, baseDate = new Date()) {
@@ -96,10 +97,9 @@ export function buildDeadlineDate(deadline, time, baseDate = new Date()) {
     if (!m) return null;
     month = parseInt(m[1], 10) - 1;
     day = parseInt(m[2], 10);
+    // 没写年份就按当年算。过期了就让它过期，不往后挪到明年。
+    // （用户手输月日的“未来最近一次”语义在 parseUserDateInput 里，这里不动它。）
     year = baseDate.getFullYear();
-    if (month < baseDate.getMonth() || (month === baseDate.getMonth() && day < baseDate.getDate())) {
-      year += 1;
-    }
   }
 
   // 没有明确时刻时，排序基准就落在当天零点，绝不跨天。

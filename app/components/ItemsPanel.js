@@ -364,12 +364,13 @@ function locationHeadline(item, fields, status, onLocate) {
       status: status.location,
     };
   }
-  // 没地点，退到“办理入口”类说法
-  const entry =
-    (Array.isArray(item.materials) && item.materials.length > 0
-      ? "见通知说明的办理入口"
-      : null) || "原文未提及办理入口";
-  return { text: entry, empty: true, evidence: null, status: status.location };
+  // 没地点就老实说原文未提及，不根据材料等别的东西另编说法。
+  return {
+    text: "原文未提及",
+    empty: true,
+    evidence: null,
+    status: status.location,
+  };
 }
 
 function MaterialChecklist({ materials, onChange, justReadyKey, index }) {
