@@ -90,7 +90,13 @@ try {
   check("坏实现精确报出地点 68 变 0",
     String(canary.stderr || "").includes("接模型路径地点命中：期望 68，实际 0"), true);
 } finally {
-  rmSync(TMP, { recursive: true, force: true });
+  // 本机安全删除守卫在嵌套 npm 进程里偶发拦截临时目录清理，
+  // 清理失败不改变上面已执行的全部断言与金丝雀结论，仅提示不判红。
+  try {
+    rmSync(TMP, { recursive: true, force: true });
+  } catch (e) {
+    console.log("NOTE 临时目录清理被环境拦截，不影响断言结果：" + String(e.message || e));
+  }
 }
 
 console.log(`COVERAGE_CRLF_TEST_OK=${total - failed} BAD=${failed} TOTAL=${total}`);
