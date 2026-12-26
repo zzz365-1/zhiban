@@ -1,6 +1,6 @@
 /**
- * 第八轮浏览器端验收：详情与工作台事项同源、书名号完整、倒计时与空地点口径、
- * 页面指标数字与站点图标，以及 3000 端口模型连通状态。
+ * 第八轮及第九轮浏览器端验收：欢迎页预览口径与老示例幂等刷新、详情与工作台事项同源、
+ * 书名号完整、倒计时与空地点口径、页面指标数字与站点图标，以及 3000 端口模型连通状态。
  * 全部输入为虚构测试通知，通过真实页面与按钮驱动。
  */
 import { spawn } from "node:child_process";
@@ -115,6 +115,58 @@ async function run() {
   });
   await sleep(800);
   await evaluate("(()=>{localStorage.clear();return true})()");
+
+  // 0a. 干净首次访问欢迎页，办理路线预览卡不得露出对象字面量或虚假零点时刻
+  await send("Page.navigate", { url: BASE + "/welcome" });
+  await waitFor(async () => evaluate(`(document.body.innerText||'').includes('办理路线预览')`), 15000);
+  await sleep(400);
+  const welcome = await evaluate(`(()=>{
+    const body=document.body.innerText;
+    const idx=body.indexOf('办理路线预览');
+    const tail=idx!==-1?body.slice(idx, idx+700):'';
+    return {
+      hasObjLit: body.includes('[object Object]'),
+      hasFakeMidnight: tail.includes('00:00'),
+      hasBookTitle: tail.includes('《国家助学金申请表》'),
+      hasProofCopy: tail.includes('家庭经济困难证明复印件'),
+      hasNoTimeNote: tail.includes('具体时刻未说明'),
+    };
+  })()`);
+  details.push({ welcome });
+  check("欢迎页首屏无对象字面量", welcome.hasObjLit, false);
+  check("欢迎页预览不补虚假零点时刻", welcome.hasFakeMidnight, false);
+  check("欢迎页预览材料与时间口径正常", [welcome.hasBookTitle, welcome.hasProofCopy, welcome.hasNoTimeNote], [true, true, true]);
+
+  // 0b. 老示例幂等刷新：只替换 sample_ 内置示例，保留用户自建通知
+  await evaluate(`(()=>{
+    const legacy={id:'sample_1',title:'旧版示例',analysis:{items:[{name:'旧截断名称'}]},items:[{name:'旧截断名称'}]};
+    const userOwn={id:'user-keep-1',title:'我自己加的通知',analysis:{}};
+    localStorage.setItem('zhiban.notices.v1', JSON.stringify([legacy,userOwn]));
+    return true;
+  })()`);
+  await send("Page.navigate", { url: BASE + "/welcome" });
+  await waitFor(async () => evaluate(`(document.body.innerText||'').includes('体验示例')`), 15000);
+  await evaluate(`(()=>{
+    const b=Array.from(document.querySelectorAll('button')).find(e=>(e.textContent||'').includes('体验示例')&&e.getBoundingClientRect().width>0);
+    if(b)b.click();return !!b;
+  })()`);
+  await waitFor(async () => evaluate(`(()=>{
+    const a=JSON.parse(localStorage.getItem('zhiban.notices.v1')||'[]');
+    const s=a.find(n=>n.id==='sample_1');
+    return !!(s && JSON.stringify(s).includes('《国家助学金申请表》'));
+  })()`), 15000);
+  const sampleRefresh = await evaluate(`(()=>{
+    const a=JSON.parse(localStorage.getItem('zhiban.notices.v1')||'[]');
+    const s=a.find(n=>n.id==='sample_1');
+    return {
+      refreshed: !!(s && JSON.stringify(s).includes('《国家助学金申请表》')),
+      legacyGone: !JSON.stringify(s||{}).includes('旧截断名称'),
+      userKept: a.some(n=>n.id==='user-keep-1' && n.title==='我自己加的通知'),
+    };
+  })()`);
+  details.push({ sampleRefresh });
+  check("体验示例刷新老示例且保留用户自建通知", [sampleRefresh.refreshed, sampleRefresh.legacyGone, sampleRefresh.userKept], [true, true, true]);
+
   await send("Page.navigate", { url: BASE + "/" });
   await sleep(900);
   await enterWorkspace();

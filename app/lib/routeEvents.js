@@ -8,6 +8,19 @@
 
 import { buildDeadlineDate, hasExplicitTime, NO_TIME_NOTE } from "./deadline.js";
 
+// 材料在数据和界面之间有两种形态：字符串数组，或 { name, ready } 对象数组。
+// 日历事件只需要名字，统一成字符串数组，避免消费端直接 join 出 [object Object]。
+function normalizeMaterials(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((m) => {
+      if (typeof m === "string") return m;
+      if (m && typeof m === "object" && typeof m.name === "string") return m.name;
+      return "";
+    })
+    .filter((name) => name);
+}
+
 /**
  * 把一批通知摊平成一串日历事件。每个事件对应一个事项。
  * 返回 [{ noticeId, noticeTitle, itemIndex, name, date, time, ts, location, materials, progress, timeType }]
@@ -59,7 +72,7 @@ export function buildRouteEvents(notices, baseDate = new Date()) {
         endTime: "",
         ts: n.deadlineDate,
         location: (n.analysis && n.analysis.location) || "",
-        materials: (n.analysis && n.analysis.materials) || [],
+        materials: normalizeMaterials(n.analysis && n.analysis.materials),
         progress: "待办理",
         timeType: "deadline",
       });
@@ -92,7 +105,7 @@ export function buildRouteEvents(notices, baseDate = new Date()) {
         endTime: (item && item.endTime) || "",
         ts: tsNum,
         location: item.location || "",
-        materials: item.materials || [],
+        materials: normalizeMaterials(item.materials),
         progress: item.progress || "待办理",
         timeType: item.timeType || "deadline",
       });

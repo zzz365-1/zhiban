@@ -13,13 +13,17 @@ import { IconArrowRight } from "./ui/Icons.js";
 const WELCOMED_KEY = "zhiban.welcomed";
 const NOTICES_KEY = "zhiban.notices.v1";
 
-function formatEventTime(ts) {
+function formatEventTime(ts, ev) {
   const d = new Date(ts);
-  const mm = d.getMonth() + 1;
-  const dd = d.getDate();
+  const day = d.getMonth() + 1 + "月" + d.getDate() + "日";
+  // 原文没写具体时刻时，只显示日期，并注明原因，不替原文补 00:00。
+  if (!ev || ev.hasExplicitTime === false) {
+    const note = (ev && ev.timeNote) || "具体时刻未说明";
+    return day + "（" + note + "）";
+  }
   const hh = String(d.getHours()).padStart(2, "0");
   const mi = String(d.getMinutes()).padStart(2, "0");
-  return mm + "月" + dd + "日 " + hh + ":" + mi;
+  return day + " " + hh + ":" + mi;
 }
 
 function setWelcomed() {
@@ -72,15 +76,12 @@ export default function WelcomeScreen() {
       samples = [];
     }
 
-    const existingIds = new Set(
-      existing
-        .map((n) => (n && n.id != null ? n.id : null))
-        .filter((id) => id != null)
-    );
-    const toInsert = samples.filter(
-      (n) => n && (n.id == null || !existingIds.has(n.id))
-    );
-    const merged = toInsert.concat(existing);
+    // 只替换内置示例（id 以 sample_ 开头）：旧版示例整条换成新的，
+    // 用户自建通知和它们上面改过的日期、进度都原样保留。
+    const isBuiltInSample = (n) =>
+      n && typeof n.id === "string" && n.id.indexOf("sample_") === 0;
+    const preserved = existing.filter((n) => !isBuiltInSample(n));
+    const merged = samples.concat(preserved);
 
     try {
       window.localStorage.setItem(NOTICES_KEY, JSON.stringify(merged));
@@ -201,7 +202,7 @@ export default function WelcomeScreen() {
                     <div className="flex gap-3">
                       <dt className="w-8 flex-none text-slate-400">时间</dt>
                       <dd className="min-w-0 flex-1 text-slate-700">
-                        {formatEventTime(ev.ts)}
+                        {formatEventTime(ev.ts, ev)}
                       </dd>
                     </div>
                     <div className="flex gap-3">
@@ -213,9 +214,18 @@ export default function WelcomeScreen() {
                     <div className="flex gap-3">
                       <dt className="w-8 flex-none text-slate-400">材料</dt>
                       <dd className="min-w-0 truncate text-slate-700">
-                        {Array.isArray(ev.materials) && ev.materials.length > 0
-                          ? ev.materials.join("、")
-                          : "不用交材料"}
+                        {(() => {
+                          const names = (Array.isArray(ev.materials) ? ev.materials : [])
+                            .map((m) =>
+                              typeof m === "string"
+                                ? m
+                                : m && typeof m === "object"
+                                ? m.name || ""
+                                : ""
+                            )
+                            .filter((name) => name);
+                          return names.length > 0 ? names.join("、") : "不用交材料";
+                        })()}
                       </dd>
                     </div>
                   </dl>
