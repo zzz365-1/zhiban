@@ -85,7 +85,7 @@ export default function SideNav({
       <div className="mx-4 mt-4 hidden h-px bg-white/10 lg:block" aria-hidden="true" />
 
       {/* 导航项 */}
-      <div className="mt-0 flex gap-1 overflow-x-auto px-2 pb-2 lg:mt-2 lg:flex-col lg:overflow-visible lg:pb-0">
+      <div className="mt-0 grid grid-cols-2 gap-1 px-2 pb-2 lg:mt-2 lg:flex lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
         {NAV_ITEMS.map(({ key, label, Icon, badge }) => {
           const active = view === key;
           const badgeText = badge ? formatCount(safeCounts[badge]) : null;
@@ -96,7 +96,7 @@ export default function SideNav({
               onClick={() => handleView(key)}
               aria-current={active ? "page" : undefined}
               className={[
-                "relative flex h-10 w-auto flex-none items-center gap-2 whitespace-nowrap rounded-[8px] px-3 text-[13px] transition-[background-color,color] duration-200 ease-out motion-reduce:transition-none lg:w-full lg:gap-2.5",
+                "relative flex h-10 w-full items-center gap-2 whitespace-nowrap rounded-[8px] px-3 text-[13px] transition-[background-color,color] duration-200 ease-out motion-reduce:transition-none lg:gap-2.5",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50",
                 active
                   ? "bg-white/12 font-semibold text-white"

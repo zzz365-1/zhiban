@@ -37,7 +37,10 @@ export default function MainChainBoundary({ compact = false }) {
         <span className="text-[11px] text-amber-700">辅助核对与记录，不替代官方渠道</span>
       </div>
 
-      <ol className="mt-3 grid grid-cols-5 gap-2" aria-label="校园事务办理主链">
+      <ol
+        className="mt-3 grid grid-cols-3 gap-2 md:grid-cols-5"
+        aria-label="校园事务办理主链"
+      >
         {MAIN_CHAIN.map((step, index) => (
           <li
             key={step}
