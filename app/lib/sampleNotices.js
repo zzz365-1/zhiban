@@ -84,6 +84,91 @@ export function buildSampleNotices(now) {
 
   const savedAt = base.getTime();
 
+  // 待办窗口按真实日期算，月日不带年份会被当成当年日期比较而掉出窗口。
+  // 事项日期要跟这条示例自己的 deadlineDate 落在同一年同一天。
+  const tomorrowYMD = formatDateFull(tomorrow);
+  const dayAfterYMD = formatDateFull(dayAfter);
+
+  // sample_1 的两条事项。真实解析出的字段结构一字不改地照搬，
+  // analysis.items 与 notice.items 两份用克隆保证内容一致但互不共享引用。
+  const supportItems = [
+    {
+      key: "提交《国家助学金申请表》|" + tomorrowYMD + "|17:00|0",
+      seq: 0,
+      name: "提交《国家助学金申请表》和家庭经济困难证明复印件",
+      kind: "submit",
+      timeType: "deadline",
+      timeTypeLabel: "办理截止",
+      date: tomorrowYMD,
+      dateText: tomorrowYMD,
+      time: "17:00",
+      endTime: null,
+      location: "学生资助管理中心A301办公室",
+      materials: [
+        { name: "《国家助学金申请表》", ready: false },
+        { name: "家庭经济困难证明复印件", ready: false },
+      ],
+      suggestions: [
+        { text: "提前把《国家助学金申请表》填写或准备好", source: "system" },
+        { text: "对照通知再核对一遍材料和份数要求", source: "system" },
+        { text: "尽量提前办理，别卡在截止时间", source: "system" },
+      ],
+      audience: "各学院",
+      progress: "待办理",
+      dateStatus: "ok",
+      status: {
+        date: "ok",
+        time: "ok",
+        endTime: "not_mentioned",
+        location: "ok",
+        materials: "ok",
+        audience: "ok",
+      },
+      _issues: [],
+      _complete: true,
+    },
+    {
+      key: "参加评审会|" + dayAfterYMD + "||1",
+      seq: 1,
+      name: "参加评审会",
+      kind: "event",
+      timeType: "start",
+      timeTypeLabel: "开始时间",
+      date: dayAfterYMD,
+      dateText: dayAfterYMD,
+      time: null,
+      endTime: null,
+      location: null,
+      materials: [],
+      suggestions: [
+        { text: "提前十分钟到场", source: "system" },
+        { text: "到场后按现场要求签到", source: "system" },
+      ],
+      audience: "各学院",
+      progress: "待办理",
+      dateStatus: "ok",
+      status: {
+        date: "ok",
+        time: "not_mentioned",
+        endTime: "not_mentioned",
+        location: "not_mentioned",
+        materials: "not_applicable",
+        audience: "ok",
+      },
+      _issues: [],
+      _complete: true,
+    },
+  ];
+
+  const cloneItems = (items) =>
+    items.map((item) => ({
+      ...item,
+      materials: item.materials.map((m) => ({ ...m })),
+      suggestions: item.suggestions.map((s) => ({ ...s })),
+      status: { ...item.status },
+      _issues: item._issues.slice(),
+    }));
+
   const n1 = {
     id: "sample_1",
     title: "关于报送国家助学金申请材料的通知",
@@ -108,15 +193,17 @@ export function buildSampleNotices(now) {
       eventDate: dayAfterFull,
       eventTime: null,
       location: "学生资助管理中心A301办公室",
-      materials: ["国家助学金申请表", "家庭经济困难证明", "复印件"],
+      materials: ["《国家助学金申请表》", "家庭经济困难证明复印件"],
       audience: "各学院",
       title: null,
       summary: "各学院于" + tomorrowCN + "17:00前报送国家助学金申请材料",
       category: "行政",
       _source: "rule",
+      items: cloneItems(supportItems),
     },
     deadlineDate: atTime(tomorrow, 17, 0).getTime(),
     savedAt,
+    items: cloneItems(supportItems),
   };
 
   const n2 = {

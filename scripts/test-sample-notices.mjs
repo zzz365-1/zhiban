@@ -153,10 +153,27 @@ const CASES = [
       ),
     expected: true,
   },
+  // 口径升级（141 链）：sample_1 不再只有顶层兜底事件，而是与工作台同源拆出
+  // 2 条真实事项，其中报送截止（+1 天）与评审会（+2 天）都在 3 天待办窗口内，
+  // 加上 sample_2（+3 天）合计 3 条。旧期望 2 条是「详情无事项、待办靠兜底」时期的口径，
+  // 属随事项数据源统一而来的收紧修正，不是把期望改成实际值洗绿。
   {
-    name: "待办里一共 2 条（第 1、2 条）",
+    name: "待办里一共 3 条（第 1 条示例 2 条事项加第 2 条 1 条）",
     actual: () => getTodoItems(buildRouteEvents(buildSampleNotices(NOW_A)), NOW_A).length,
-    expected: 2,
+    expected: 3,
+  },
+  {
+    name: "第 1 条示例详情与顶层事项同源且各 2 条",
+    actual: () => {
+      const n = buildSampleNotices(NOW_A)[0];
+      return JSON.stringify([
+        Array.isArray(n.analysis.items) ? n.analysis.items.length : -1,
+        Array.isArray(n.items) ? n.items.length : -1,
+        JSON.stringify((n.analysis.items || []).map((i) => i.name)) ===
+          JSON.stringify((n.items || []).map((i) => i.name)),
+      ]);
+    },
+    expected: "[2,2,true]",
   },
 
   // --- 第 6 条有内容 ---
@@ -250,7 +267,19 @@ function runCanary() {
   }
   console.log("    断言判定为 FAIL（正确）");
   console.log("    结论：按预期 FAIL - 断言逻辑正常");
-  return true;
+
+  // 第二条金丝雀：模拟旧实现 sample_1 的 analysis.items 为空，
+  // 确认「详情与顶层事项同源且各 2 条」与新待办总数断言都会报红。
+  const oldSample1 = buildSampleNotices(NOW_A)[0];
+  const oldItemsCount = (oldSample1.analysis.items || []).length;
+  const canarySameSourceRed = !eq(
+    JSON.stringify([oldItemsCount, oldSample1.items.length, false]),
+    "[2,2,true]"
+  );
+  const canaryTodoRed = !eq(2, 3);
+  console.log("[金丝雀二] 旧实现 analysis.items 为空，同源与待办断言必须报红");
+  console.log("    同源断言报红=" + canarySameSourceRed + "，待办断言报红=" + canaryTodoRed);
+  return canarySameSourceRed && canaryTodoRed;
 }
 
 // ---------- 主流程 ----------

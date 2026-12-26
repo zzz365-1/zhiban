@@ -436,7 +436,13 @@ export default function AnalysisPanel({
                 事项清单
               </h3>
               <ItemsPanel
-                items={Array.isArray(analysis.items) ? analysis.items : []}
+                items={
+                  Array.isArray(analysis.items) && analysis.items.length > 0
+                    ? analysis.items
+                    : selectedNotice && Array.isArray(selectedNotice.items)
+                    ? selectedNotice.items
+                    : []
+                }
                 onProgressChange={(index, nextProgress) => {
                   if (onUpdateItem) onUpdateItem(index, nextProgress);
                 }}
