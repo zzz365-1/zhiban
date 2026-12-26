@@ -579,3 +579,20 @@ PNG 版本为 `docs/process-chain-national.png`。
 | 落位与验收 | `app/lib/noticeItems.js` 的 `mergeEventCarryItems` 启用与 `buildFallbackItems` 同源的 loose 白名单，配残字前缀拦截与全局 `headRe` 的 clause 体匹配；`test:material-invariant` 12→17 条含三条金丝雀，`rehearsal-negative-material.mjs` 29→32 条，六组浏览器断言合计 107 条 0 失败，46 条离线命令断言全通过（完整套件内 `test:coverage-crlf` 受本机安全删除守卫清理干扰，单跑 10/10），`npm run eval` 48 条全对 24 条（上轮 23 条）、独立评测组事项数完全正确 7/24（上轮 6/24），`check:prompt` 176 份违规 0，`check:regex` 31 文件干净，`npm run build` exit 0 |
 
 决策与诚实边界见 `docs/upgrade-decision-2026-12-26-round6.md`。视频成片仍对应 `d06252a`，本链作为独立公网可核证据，不冒充覆盖视频画面。
+
+---
+
+## 2026-12-26 国赛新增链 I 至链 L（137–140，P1 与 P2 四条真实往返）
+
+按用户要求继续完成复审报告 P1（三）（四）与 P2（五），现场发起四条新的对话式 AI 协作，全部由 `scripts/ai-patch.mjs` 调用 `deepseek-chat` 产出并原样归档，不补写对话。
+
+| 链 | 提示词与会话 | 往返 | 真实纠偏 |
+| --- | --- | --- | --- |
+| I（137）窄屏布局 | `prompts/137-narrow-screen-layout.md`、`prompts/raw-chains/137-narrow-screen-layout.json` | 3 | 375px 浏览器实测发现 `grid-flow-col` 按列填充使主链顺序变成 1/3/5 与 2/4，改为 `grid-cols-3` 按行两行后恢复 1/2/3 与 4/5 |
+| J（138）阶段式进度反馈 | `prompts/138-parse-stage-feedback.md`、`prompts/raw-chains/138-parse-stage-feedback.json` | 3 | 批量循环 `baseOpts` 扩成多行对象后 `test:round5` 与 `test:round6` 两条静态断言报红，最终保留单行声明与 `parseOne(t, baseOpts)` 字面调用、原地补 `signal` 与 `onStage` |
+| K（139）本机备份与恢复 | `prompts/139-local-backup.md`、`prompts/raw-chains/139-local-backup.json` | 4 | 第二轮完整代码触顶截断，第三轮单独补 `app/page.js` 接线；浏览器实测坏文件错误在导出后残留，第四轮在 `handleExportClick` 开头清旧错误与预览 |
+| L（140）核心模块拆分边界 | `prompts/140-module-split-boundary.md`、`140-facts.md`、`140-facts-static.md`、`prompts/raw-chains/140-module-split-boundary.json` | 3 | 按锁定清单落位 `sourceLabel` 时 `test:round6` 报 `source === "rule"` 缺失，确认归属后原样搬回 `app/page.js`，其余四个纯函数下沉 `app/page.helpers.js` |
+
+逐轮单回复共 13 份存于 `prompts/raw-chains/replies/`（`.ai-out-137.md` 至 `.ai-out-137c.md`、`.ai-out-138.md` 至 `.ai-out-138c.md`、`.ai-out-139.md` 至 `.ai-out-139d.md`、`.ai-out-140.md` 至 `.ai-out-140c.md`），本机回传 9 份追问存于 `137-user-turns/` 至 `140-user-turns/`。
+
+核心模块拆分按 AI 迁移表机械搬迁，三个主入口导出集合拆前拆后逐字一致（3 / 10 / 5 个），所有正文一字不改：`extractNotice.js` 2418→269 行拆出 `time` / `location` / `material` 三段，`noticeItems.js` 1837→230 行拆出 `classify` / `normalize` / `items` 三段，`noticePatch.js` 999→361 行拆出 `extract` / `match` 两段。新增 `test:local-backup` 34/34 与 `rehearsal-p1p2.mjs` 19/19，七组浏览器彩排合计 126 条断言 0 失败，`check:prompt` 180 份违规 0，`check:regex` 40 文件干净，`npm run build` exit 0；`verify:offline` 46/47（唯一失败为 `test:coverage-crlf` 套件内受本机安全删除守卫清理干扰，单跑 10/10）。决策与验收见 `docs/upgrade-decision-2026-12-26-round7.md`。视频成片仍对应 `d06252a`，本轮代码与链条作为独立可核证据，不冒充覆盖视频画面。

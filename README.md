@@ -244,9 +244,11 @@ npm run validate:ics       # 日历文件导出校验
 npm run demo:check         # 演示素材自检
 ```
 
-`package.json` 共 51 个 npm 脚本。上面这一节列出的 **46 条是校验命令**：
-其中 45 条离线运行（零网络、零密钥），`check:key` 单独一条用于验证密钥配置、
-会发起一次模型请求；其余 5 条是 `dev` / `build` / `start` / `export:ics` / `ui:shot`。
+`package.json` 共 55 个 npm 脚本。上面这一节列出的 **47 条是校验命令**，
+全部离线运行（零网络、零密钥），由 `npm run verify:offline` 动态枚举并逐条实跑；
+其余 8 条是 `dev` / `build` / `start` / `check:key` / `export:ics` / `ui:shot` /
+`test:p1p2-browser`（需要本机生产服务）与 `verify:offline` 自身。
+`check:key` 单独一条用于验证密钥配置，会发起一次模型请求。
 校验脚本每条都直接 import 生产模块，不存在另写一份「相似实现」的情况。
 相对日期、反幻觉与分轮回归里包含故意写错的金丝雀用例，
 用于证明「如果实现坏了，测试真的会报红」，而不是永远显示通过。
@@ -275,6 +277,7 @@ D7 无密钥生产浏览器彩排 20 条断言全过，五阶段失败率 0%，�
 `npm run test:coverage-crlf` 单独复跑 10/10 含坏实现注入报红、`npm run test:negative-material` 28/28、
 六组浏览器彩排合计 107 条断言 0 失败、`npm run build` exit 0；
 完整套件内 `test:coverage-crlf` 受本机安全删除守卫临时目录清理干扰，详见 `docs/upgrade-decision-2026-12-26-round6.md`。
+第七轮按复审报告的 P1 与 P2 完成窄屏布局、阶段式进度反馈、本机数据备份和核心模块保真拆分，现场复跑 `npm run verify:offline` 46/47 通过（唯一失败仍是同一条行尾测试的本机安全删除守卫干扰，单独复跑 `npm run test:coverage-crlf` 10/10），`npm run test:local-backup` 34/34 含两条金丝雀，七组真实浏览器彩排合计 126 条断言 0 失败，`npm run build` exit 0；决策与核验记录见 `docs/upgrade-decision-2026-12-26-round7.md`。
 
 第六轮的整体验收记录在 `docs/acceptance-2026-11-03.md`，
 48 条评测语料在 `docs/eval-cases.json`，逐条预期、实际与错误原因在 `docs/eval-report.md`。
@@ -305,7 +308,7 @@ zhiban/
 │   ├── layout.js                 # 根布局
 │   └── globals.css               # 视觉规范，主题色、通用类名、动效与减弱动态效果兜底
 ├── scripts/                      # 离线自检、评测与真实浏览器验收脚本
-├── prompts/                      # 提示词归档，176 份，编号到 136，含八条完整迭代链
+├── prompts/                      # 提示词归档，180 份，编号到 140，含十二条完整迭代链
 ├── docs/                         # 技术文档、评测语料、开发日志、运行截图
 │   ├── journal/                  # 每日开发日志，过程可复现的原始记录
 │   ├── screens/                  # 实际运行截图
@@ -403,9 +406,9 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | 想看什么 | 去哪里看 |
 | --- | --- |
 | 每一轮改了什么、为什么改、哪次翻车 | `docs/journal/` 每日日志 |
-| AI 协同的完整提示词与返修往返 | `prompts/` 共 176 份归档，编号 001 到 136 |
-| 八条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（8 份原样会话 + 34 份单轮回复 + 6 份本机回传追问 + 索引） |
-| 四条省赛证据链与七条国赛新增链 | `docs/ai-iteration-chains.md` |
+| AI 协同的完整提示词与返修往返 | `prompts/` 共 180 份归档，编号 001 到 140 |
+| 十二条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（12 份原样会话 + 47 份单轮回复 + 15 份本机回传追问 + 索引） |
+| 四条省赛证据链与十一条国赛新增链 | `docs/ai-iteration-chains.md` |
 | 七条真实迭代过程的一页总图（截至链 G） | `docs/process-chain-national.svg` 与同名 PNG，链 H 见上两行原始归档 |
 | 提交演进链路 | `git log --oneline`，逐次提交可核对 |
 | 功能清单（面向评审速览） | `docs/feature-list.md` |
