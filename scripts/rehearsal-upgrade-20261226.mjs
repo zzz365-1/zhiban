@@ -3,7 +3,7 @@
  * 全部输入为固定虚构通知与合成超长文本，不读取真实群聊与真实姓名。
  */
 import { spawn } from "node:child_process";
-import { writeFileSync, existsSync, mkdtempSync } from "node:fs";
+import { writeFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,7 +65,26 @@ async function waitFor(fn, ms) {
   }
 }
 
+// 真人节奏的 CDP 物理逐键输入；同一宏任务里批量发 input 会被 React 19 合并渲染，
+// 抓不到 60ms 内 useEffect 反向覆盖草稿的中间态，属于假阳性测试。
+async function typePhysicalDigits(text, gap = 60) {
+  for (const ch of text) {
+    const code = ch === "-" ? "Minus" : "Digit" + ch;
+    const vk = ch === "-" ? 189 : 48 + Number(ch);
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown", key: ch, code,
+      windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, text: ch,
+    });
+    await send("Input.dispatchKeyEvent", {
+      type: "keyUp", key: ch, code,
+      windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk,
+    });
+    await sleep(gap);
+  }
+}
+
 async function run() {
+  mkdirSync(dirname(RESULT_FILE), { recursive: true });
   const target = await waitFor(async () => {
     const response = await fetch("http://127.0.0.1:" + PORT + "/json/list");
     return (await response.json()).find((item) => item.type === "page" && item.webSocketDebuggerUrl);
@@ -110,21 +129,17 @@ async function run() {
   await sleep(500);
   const focusId = await evaluate(`(()=>{const d=document.querySelector('#notice-publish-date');if(d)d.focus();return document.activeElement?.id||''})()`);
   check("日期输入", "新增通知弹窗与日期框获得焦点", addOpened && focusId === "notice-publish-date", { addOpened, focusId });
-  // 逐字符触发真实 input 事件，复现「输到 2026-12-2 时被中途改写」的场景
-  await evaluate(`(()=>{
-    const d=document.querySelector('#notice-publish-date');
-    const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
-    let cur='';
-    for(const ch of '2026-12-25'){
-      cur+=ch;
-      setter.call(d,cur);
-      d.dispatchEvent(new Event('input',{bubbles:true}));
-    }
-    return d.value;
-  })()`);
-  await sleep(300);
+  // 物理逐键、每键间隔 60ms，真实复现「输到 2026-12-2 时被中途改写」的窗口
+  await typePhysicalDigits("2026-12-2");
+  const midVal = await evaluate(`document.querySelector('#notice-publish-date')?.value || ''`);
+  check("日期输入", "第 9 键后草稿仍为 2026-12-2 不被格式化", midVal === "2026-12-2", midVal);
+  await typePhysicalDigits("5");
   const dateVal = await evaluate(`document.querySelector('#notice-publish-date')?.value || ''`);
-  check("日期输入", "逐字输入 2026-12-25 不被中途改写", dateVal === "2026-12-25", dateVal);
+  check("日期输入", "逐键物理输入 2026-12-25 不被中途改写", dateVal === "2026-12-25", dateVal);
+  await evaluate(`(()=>{const d=document.querySelector('#notice-publish-date');if(d)d.blur();return true})()`);
+  await sleep(200);
+  const blurVal = await evaluate(`document.querySelector('#notice-publish-date')?.value || ''`);
+  check("日期输入", "失焦后仍为 2026-12-25", blurVal === "2026-12-25", blurVal);
 
   // 场景 2：载入固定虚构案例 → 真实解析 → 本地模式提示 + 顶层与事项一致
   await evaluate(`(()=>{

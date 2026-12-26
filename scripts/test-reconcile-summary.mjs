@@ -49,6 +49,13 @@ const noTime = reconcileSummaryWithItems(
 check("无时刻主事项清掉孤儿时间", noTime.time, "");
 check("无时刻主事项材料只留自己的", noTime.materials, ["甲"]);
 
+// 5. 纯告知维护通知只带系统兜底「待确认办理事项」时，不得补齐顶层截止日期
+const maintenance = reconcileSummaryWithItems(
+  { deadline: null, time: "", materials: [] },
+  [{ name: "待确认办理事项", timeType: "deadline", date: "12月31日", time: "22:00", materials: [] }]
+);
+check("兜底事项不升级为顶层截止", [maintenance.deadline, maintenance.time, maintenance._reconciledFromItems], [null, "", undefined]);
+
 // 金丝雀：坏实现必须让上面同一条断言报红，证明安全网真的会响
 const bad = (a) => ({ ...a, deadline: null });
 const canaryOk = bad(merged).deadline !== "2027年1月8日";
@@ -56,6 +63,6 @@ console.log(canaryOk ? "PASS 金丝雀按预期报红" : "FAIL 金丝雀未报�
 if (!canaryOk) failed += 1;
 
 console.log(
-  `RECONCILE_SUMMARY_TEST_OK=${7 + 1 - failed} BAD=${failed} TOTAL=8`
+  `RECONCILE_SUMMARY_TEST_OK=${8 + 1 - failed} BAD=${failed} TOTAL=9`
 );
 if (failed > 0) process.exit(1);

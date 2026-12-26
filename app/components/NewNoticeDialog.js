@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Modal, Button } from "./ui/ZbUI.js";
 import { parseUserDateInput } from "../lib/deadline.js";
@@ -27,13 +27,17 @@ export default function NewNoticeDialog({
   // 发布日期输入框的本地草稿：打字过程中完全由键盘原样保留，
   // 不在渲染期改写，避免逐字输入 2026-12-25 时被中途格式化成 2026-12-02。
   const [dateDraft, setDateDraft] = useState(publishedAt || "");
+  // 标记输入框正被真人编辑；打字期间上层回传的标准值绝不反向覆盖草稿。
+  const typingRef = useRef(false);
 
-  // 只有上层主动赋值（例如载入演示案例、弹窗重开）时才同步草稿；
-  // 用户输入过程中上层收到的值与草稿同源，不会反向覆盖。
   useEffect(() => {
-    setDateDraft((prev) =>
-      prev === (publishedAt || "") ? prev : publishedAt || ""
-    );
+    if (!open) {
+      // 弹窗关闭（含 Escape）时解除编辑标记，重开后可正常接收外部预设值
+      typingRef.current = false;
+      return;
+    }
+    if (typingRef.current) return;
+    setDateDraft(publishedAt || "");
   }, [publishedAt, open]);
 
   function toDashDate(date) {
@@ -174,10 +178,16 @@ export default function NewNoticeDialog({
             dateError ? "notice-publish-date-error" : "notice-publish-date-hint"
           }
           disabled={!!parsing}
+          onFocus={() => {
+            typingRef.current = true;
+          }}
           onChange={(e) => {
             handleDateChange(e.target.value);
           }}
-          onBlur={commitDateDraft}
+          onBlur={() => {
+            typingRef.current = false;
+            commitDateDraft();
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();

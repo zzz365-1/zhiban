@@ -19,9 +19,12 @@ export function reconcileSummaryWithItems(analysis, items) {
     return analysis;
   }
 
+  // 跳过系统兜底生成的「待确认办理事项」：它没有真实动作语义，
+  // 不能把纯告知/维护通知的开始时间升级成顶层截止日期。
+  const isReal = (it) => it && it.date && it.name !== "待确认办理事项";
   const primary =
-    items.find((it) => it && it.timeType === "deadline" && it.date) ||
-    items.find((it) => it && it.date);
+    items.find((it) => isReal(it) && it.timeType === "deadline") ||
+    items.find(isReal);
   if (!primary) {
     return analysis;
   }

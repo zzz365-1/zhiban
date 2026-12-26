@@ -291,6 +291,10 @@ export function Modal({
   width = 560,
 }) {
   const panelRef = useRef(null);
+  // 父组件每次重渲染都会给出新的 onClose 引用；用 ref 持有最新回调，
+  // 让焦点初始化只在弹窗开关时执行一次，避免打字途中被抢走焦点触发 blur 格式化。
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -309,7 +313,7 @@ export function Modal({
     const onKeyDown = (e) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        if (onClose) onClose();
+        if (onCloseRef.current) onCloseRef.current();
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -323,7 +327,7 @@ export function Modal({
         previouslyFocused.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
