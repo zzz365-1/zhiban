@@ -1279,8 +1279,37 @@ function mergeEventCarryItems(items, text) {
     } catch (error) {
       local = null;
     }
-    for (const name of sanitizeMaterialList(local?.materials)) {
+    const headRe = new RegExp(
+      "(?:携带|自备|需带(?![着上])|须带(?![着上])|请带(?![着上])|另带(?![着上])|带上|带好|带着|带(?!领|来|队|头|上|着|好))[了]?[上着好]?",
+      "g"
+    );
+    const tail = sentence.text.replace(
+      new RegExp("[。；;！？!?" + String.fromCharCode(10) + "].*$"),
+      ""
+    );
+    const carryBodies = [];
+    {
+      let m = headRe.exec(tail);
+      while (m) {
+        const bodyStart = m.index + m[0].length;
+        const after = tail.slice(bodyStart);
+        const stop = after.search(new RegExp("[。；;！？!?，,、]"));
+        carryBodies.push(stop === -1 ? after : after.slice(0, stop));
+        headRe.lastIndex = bodyStart;
+        m = headRe.exec(tail);
+      }
+    }
+    for (const name of sanitizeMaterialList(local?.materials, { loose: true })) {
       if (isNegatedMaterialItem(name, sentence.text)) continue;
+      if (/^(?:带|携|自|另|上|好|领|着|收)/.test(name)) continue;
+      let matched = false;
+      for (let ci = 0; ci < carryBodies.length; ci++) {
+        if (carryBodies[ci].indexOf(name) !== -1) {
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) continue;
       if (!carryMaterials.includes(name)) carryMaterials.push(name);
     }
   }
