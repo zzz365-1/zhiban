@@ -61,6 +61,12 @@ const CASES = [
     mustHave: ["毛巾"],
     mustNotHave: ["毛巾参加活动"],
   },
+  {
+    label: "第六轮消防演练显式携带物进事项",
+    text: "演练定于12月9日下午3点在南区宿舍楼前集合，请全体同学携带毛巾参加。",
+    mustHave: ["毛巾"],
+    mustNotHave: ["这类事不用交材料"],
+  },
 ];
 
 const EDGE = [
