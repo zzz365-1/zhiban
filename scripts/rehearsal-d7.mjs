@@ -134,7 +134,7 @@ async function run() {
     const parse=btn('开始解析');if(!parse||parse.disabled)return {entered:true,opened:true,fields:true,parse:false};
     parse.click();await sleep(4000);
     const body=document.body.innerText||'';
-    return {entered:true,opened:true,fields:true,parse:true,submit:body.includes('提交报名表'),event:body.includes('参加说明会'),failed:body.includes('解析失败'),source:body.includes('本地规则识别')||(body.includes('未配密钥')&&body.includes('以下结果来自本地规则'))};
+    return {entered:true,opened:true,fields:true,parse:true,submit:body.includes('提交报名表'),event:body.includes('参加说明会'),failed:body.includes('解析失败'),source:body.includes('当前为本地规则模式')&&body.includes('未配密钥')&&!body.includes('模型调用失败')};
   })()`);
   check("导入", "进入工作台并打开新增通知", imported?.entered && imported?.opened && imported?.fields, imported);
   check("导入", "虚构原通知通过真实按钮完成解析", imported?.parse && imported?.submit && imported?.event && !imported?.failed, imported);

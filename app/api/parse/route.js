@@ -2,15 +2,6 @@ import { NextResponse } from "next/server";
 import { buildMessages } from "../../lib/parsePrompt";
 
 export async function POST(request) {
-  const apiKey = process.env.DEEPSEEK_API_KEY;
-
-  if (!apiKey) {
-    return NextResponse.json(
-      { ok: false, error: "no_key", message: "未配置 DEEPSEEK_API_KEY" },
-      { status: 200 }
-    );
-  }
-
   let body;
   try {
     body = await request.json();
@@ -26,6 +17,25 @@ export async function POST(request) {
     return NextResponse.json(
       { ok: false, error: "empty_text", message: "通知原文为空" },
       { status: 400 }
+    );
+  }
+  // 先挡超大请求，避免配置密钥时被超长正文消耗模型额度
+  if (text.length > 20000) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "text_too_long",
+        message: "通知原文超过 20000 字，请按段落分开提交",
+      },
+      { status: 413 }
+    );
+  }
+
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json(
+      { ok: false, error: "no_key", message: "未配置 DEEPSEEK_API_KEY" },
+      { status: 200 }
     );
   }
 

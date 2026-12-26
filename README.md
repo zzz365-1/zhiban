@@ -94,7 +94,10 @@ cp .env.example .env.local
 # Windows CMD 用 copy .env.example .env.local，PowerShell 用 Copy-Item
 # 用任意编辑器打开 .env.local，把等号后面换成你自己的 DeepSeek Key
 
-# 4 启动
+# 4 一键顺序跑完所有离线校验（无需密钥、无需联网）
+npm run verify:offline
+
+# 5 启动
 npm run dev
 ```
 
@@ -386,6 +389,7 @@ DEEPSEEK_API_KEY=sk-在这里粘贴你自己的key
 | --- | --- |
 | 每一轮改了什么、为什么改、哪次翻车 | `docs/journal/` 每日日志 |
 | AI 协同的完整提示词与返修往返 | `prompts/` 共 172 份归档，编号 001 到 132 |
+| 四条可直接核验的完整逐字多轮会话原文 | `prompts/raw-chains/`（4 份原样会话 + 12 份单轮回复 + 索引） |
 | 四条省赛证据链与三条国赛新增链 | `docs/ai-iteration-chains.md` |
 | 七条真实迭代过程的一页总图 | `docs/process-chain-national.svg` 与同名 PNG |
 | 提交演进链路 | `git log --oneline`，逐次提交可核对 |
@@ -454,10 +458,10 @@ DeepSeek 作为 AI 助手协同做架构梳理、提示词打磨、代码片段�
 - 模型路径的准确率依赖使用者自己的 Key，交付材料里无法复现，
   README 中的接模型数字来自此前已经跑完并留档的批量报告。
 - 数据只存本机浏览器，没有云同步，换设备不会带过去。
-- 最终演示视频由学生按 `docs/demo-outline-2026-11-05.md` 与 `docs/video-record-template-2026-11-04.md`
-  自行录制，**成片尚未产出**；技术说明 PDF、AI 迭代记录、提交清单与录制材料
-  已整理在交付目录 `知办参赛材料/`，仓库里保留写作提纲 `docs/tech-doc-outline.md`
-  与评审速览 `docs/feature-list.md`。
+- 最终演示视频与技术说明 PDF 已按 `d06252a` 产出，7 分 30 秒 1080p MP4 与 22 页 A4 PDF；
+  若本页开头的当前 HEAD 晚于 `d06252a`，说明在其上又做了小幅稳定性与证据补强，
+  以 `git log --oneline` 与 `docs/upgrade-decision-2026-12-26.md` 列明的差异为准。
+  仓库里保留写作提纲 `docs/tech-doc-outline.md` 与评审速览 `docs/feature-list.md`。
 
 ---
 
@@ -509,9 +513,11 @@ README 里按 3 到 5 分钟估），随后 8 条代表性自检命令全部 `ex
 改用与 `origin/master` 提交号一致的本地独立克隆；这是本机复现，不冒充第三方验收。
 
 **问：怎么确认我看到的截图、文档和代码是同一个版本？**
-看本页开头的「代码冻结版本」区块。用 `git show cffa508 --stat` 确认这个提交存在，
-再用 `git diff --stat cffa508..HEAD -- app scripts` 检查最终代码与它有没有差异，
-输出为空就说明后来的提交只动了文档。
-截图文件名带 `2026-11-05` 与编号 146 到 163，
-自检报告是 `docs/self-check-2026-11-05-round7.md`。
+先跑 `git rev-parse HEAD` 得到当前提交号，再用 `git log --oneline -10` 核对最近改动；
+`cffa508` 只是省赛代码冻结点，不是当前版本，`git diff --stat cffa508..HEAD -- app scripts`
+在国赛阶段会有代码差异，属正常迭代。
+省赛基准截图文件名带 `2026-11-05` 与编号 146 到 163，
+自检报告是 `docs/self-check-2026-11-05-round7.md`；
+国赛新增截图从 `docs/screens/2026-12-` 起编号，版本对应关系见
+`docs/upgrade-decision-2026-12-26.md`。
 若代码目录出现差异，说明代码已更新，材料需要重新对应。
