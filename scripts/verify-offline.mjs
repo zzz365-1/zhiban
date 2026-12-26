@@ -1,8 +1,8 @@
 /**
  * 一键顺序运行当前全部离线校验命令，供评委十分钟内复核。
  *
- * 排除需要联网密钥或会改写截图的命令：
- * dev、build、start、check:key、export:ics、ui:shot，以及 verify:offline 自身。
+ * 排除需要联网密钥、本地服务或会改写截图的命令：
+ * dev、build、start、check:key、export:ics、ui:shot、test:p1p2-browser，以及 verify:offline 自身。
  * 纳入清单从 package.json 动态读取，不硬编码条数。
  */
 import { readFileSync } from "node:fs";
@@ -15,6 +15,7 @@ const EXCLUDE = new Set([
   "check:key",
   "export:ics",
   "ui:shot",
+  "test:p1p2-browser",
   "verify:offline",
 ]);
 

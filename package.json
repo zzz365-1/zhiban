@@ -38,6 +38,8 @@
     "test:negative-material": "node scripts/test-negative-material.mjs",
     "test:material-invariant": "node scripts/test-material-invariant.mjs",
     "test:coverage-crlf": "node scripts/test-coverage-crlf.mjs",
+    "test:local-backup": "node scripts/test-local-backup.mjs",
+    "test:p1p2-browser": "node scripts/rehearsal-p1p2.mjs",
     "test:real-data-eval": "node scripts/test-real-data-eval.mjs",
     "test:colloquial": "node scripts/test-colloquial.mjs",
     "test:accuracy": "node scripts/test-accuracy.mjs",
