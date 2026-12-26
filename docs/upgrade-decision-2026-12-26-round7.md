@@ -31,7 +31,7 @@
 
 ## 四、验收结果
 
-- **离线校验**：`npm run verify:offline` 纳入 47 条，`pass=46/47`。唯一失败仍是 `test:coverage-crlf` 在完整套件内受本机安全删除守卫清理临时目录干扰，单独复跑 `npm run test:coverage-crlf` **10/10** 含坏实现精确报红；与上一轮同类现象一致，非代码缺陷。
+- **离线校验**：`npm run verify:offline` 纳入 47 条，现场连续两次复跑均为 `pass=47/47 fail=0`。此前同版本一次完整套件内 `test:coverage-crlf` 曾受本机安全删除守卫偶发清理临时目录干扰报 `pass=46/47`，单独复跑 `npm run test:coverage-crlf` **10/10** 含坏实现精确报红；属本机沙箱守卫的偶发干扰，非代码缺陷，未通过放宽断言掩盖。
 - **关键测试**：`npm run test:local-backup` 34/34 含两条金丝雀、`npm run test:material-invariant` 17/17、`npm run test:negative-material` 28/28、`npm run test:round5` 52/52、`npm run test:round6` 53/53、`npm run test:round7` 132/0、`npm run test:accuracy` 54 条、`npm run check:prompt` 180 份违规 0、`npm run check:regex` 40 文件干净、`npm run build` exit 0。
 - **真实浏览器**：七组彩排合计 **126 条断言 0 失败**。新增 `scripts/rehearsal-p1p2.mjs` 19/19，涵盖 375px 导航两行两列无横滚、主链两行阅读顺序、1600px 桌面不变、解析阶段文字、备份导出与导入预览、重复导入跳过、坏文件报错与导出后旧提示清除；既有六组 107 条全部零回退。
 - **隐私扫描**：本轮 45 份新增文件真实密钥、本机绝对路径、姓名与手机号 0 命中。

@@ -277,7 +277,7 @@ D7 无密钥生产浏览器彩排 20 条断言全过，五阶段失败率 0%，�
 `npm run test:coverage-crlf` 单独复跑 10/10 含坏实现注入报红、`npm run test:negative-material` 28/28、
 六组浏览器彩排合计 107 条断言 0 失败、`npm run build` exit 0；
 完整套件内 `test:coverage-crlf` 受本机安全删除守卫临时目录清理干扰，详见 `docs/upgrade-decision-2026-12-26-round6.md`。
-第七轮按复审报告的 P1 与 P2 完成窄屏布局、阶段式进度反馈、本机数据备份和核心模块保真拆分，现场复跑 `npm run verify:offline` 46/47 通过（唯一失败仍是同一条行尾测试的本机安全删除守卫干扰，单独复跑 `npm run test:coverage-crlf` 10/10），`npm run test:local-backup` 34/34 含两条金丝雀，七组真实浏览器彩排合计 126 条断言 0 失败，`npm run build` exit 0；决策与核验记录见 `docs/upgrade-decision-2026-12-26-round7.md`。
+第七轮按复审报告的 P1 与 P2 完成窄屏布局、阶段式进度反馈、本机数据备份和核心模块保真拆分，现场连续两次复跑 `npm run verify:offline` 均为 `pass=47/47 fail=0`（此前一次完整套件内 `test:coverage-crlf` 曾受本机安全删除守卫偶发清理临时目录干扰报 46/47，单独复跑 `npm run test:coverage-crlf` 10/10，非代码缺陷），`npm run test:local-backup` 34/34 含两条金丝雀，七组真实浏览器彩排合计 126 条断言 0 失败，`npm run build` exit 0；决策与核验记录见 `docs/upgrade-decision-2026-12-26-round7.md`。
 
 第六轮的整体验收记录在 `docs/acceptance-2026-11-03.md`，
 48 条评测语料在 `docs/eval-cases.json`，逐条预期、实际与错误原因在 `docs/eval-report.md`。
