@@ -38,9 +38,11 @@
 > 为 24 页 A4，正文主体对应 `fb040d9` 基线，末页附第八、九轮版本增补说明，后续口径见
 > [`docs/upgrade-decision-2026-12-26-round8.md`](docs/upgrade-decision-2026-12-26-round8.md) 与
 > [`docs/upgrade-decision-2026-12-26-round9.md`](docs/upgrade-decision-2026-12-26-round9.md)；
-> 各提交对应的视频与文档基线可用 `git rev-list --count d06252a..HEAD` 现场核对。
+> 各提交对应的视频与文档基线可用 `git rev-list --count d06252a..HEAD` 现场核对
+> （截至 `b78bb58` 为 39 条，当前 HEAD `c2e1882` 为 41 条；应用代码零差异可用
+> `git diff b78bb58..HEAD -- app scripts` 核对为空）。
 > 演示视频已按代码基线 `b78bb58` 重制，6 分 09 秒、1920×1080、25fps，
-> AI 协同与工程证据段 150 秒；画面来自真实浏览器逐屏操作、真实归档提示词与当场复跑终端输出，
+> AI 协同与工程证据段 140 秒；画面来自真实浏览器逐屏操作、真实归档提示词与当场复跑终端输出，
 > 中文烧录字幕与机器合成中文语音旁白承载讲解（非真人配音）、不剪接、不伪造聊天窗口，制作口径见
 > [`docs/demo-video-b78bb58-notes.md`](docs/demo-video-b78bb58-notes.md)。
 > 本地演示已配置 `.env.local` 时，修改密钥后必须重启 `npm run start` 才会加载，
