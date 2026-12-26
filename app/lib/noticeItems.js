@@ -121,7 +121,37 @@ export function classifySentence(sentence) {
   const raw = sentence && sentence.text != null ? String(sentence.text) : "";
   if (!raw) return null;
 
-  const hasSubmit = containsAny(raw, SUBMIT_WORDS);
+  // 【否定紧邻判定】
+  // 只在「动词紧挨着否定引导词」时才算否定，不做整句找否定词。
+  // 这样「无需报名」里的 报名 被否掉，「请提交报名表」里的 提交 不受影响。
+  // 引导词与出口 isNegatedMaterialItem 同一批（无需/无须/不需要/不需/不必/不用），
+  // 只做锚定「紧邻前方」的判定，不建通用黑名单、不动 SUBMIT_WORDS。
+  const NEG_BEFORE_SUBMIT = new RegExp(
+    "(?:无需|无须|不需要|不需|不必|不用)[ ]*$"
+  );
+
+  // 【为什么不能继续用带短路的老写法】
+  //   旧版 hasSubmit = containsAny(...) 只问「有没有出现」，不看语境。
+  //   需要改成：只有存在「至少一次出现、且这一次前面不是否定引导词」时，
+  //   hasSubmit 才算真。
+  //   逐词扫描全部出现，命中任意一处未否定即视为有提交指令。
+  const SUBMIT_WORDS_LOCAL = SUBMIT_WORDS;
+  let hasSubmit = false;
+  for (const w of SUBMIT_WORDS_LOCAL) {
+    if (!w) continue;
+    let idx = raw.indexOf(w);
+    while (idx !== -1) {
+      // 取动词紧邻前方的原文（不含动词本身），看是否落在否定引导词末尾。
+      const before = raw.slice(Math.max(0, idx - 8), idx);
+      if (!NEG_BEFORE_SUBMIT.test(before)) {
+        hasSubmit = true;
+        break;
+      }
+      idx = raw.indexOf(w, idx + 1);
+    }
+    if (hasSubmit) break;
+  }
+
   const hasEvent = containsAny(raw, EVENT_WORDS);
 
   if (hasSubmit && !hasEvent) return "submit";
@@ -648,8 +678,28 @@ function buildName(isSubmit, materials, sentenceText, kind) {
     // 无材料：按原文实际让做的动作起名，不再一律“提交材料”
     const actionName = deriveActionName(text);
     if (actionName) return actionName;
-    // 报名表是明确的提交动作，保留
-    if (text.indexOf("报名") !== -1) return "提交报名表";
+    // 【报名 必须至少有一次在肯定语境下出现，才敢用它造名字】
+    // 旧版只看 text.indexOf("报名") !== -1，于是「无需报名」里的 报名
+    // 一路把兜底事项命名成「提交报名表」，凭空造出一个“要提交”的动作。
+    // 现在逐次扫 报名 的出现，紧邻前方若是 无需/无须/… 就当这次是“被否定的”；
+    // 有任意一次出现前面不是否定词，才认作真报名指令。
+    // 全部命中都被否定 → 落到后面的「待确认办理事项」，不编造提交动作。
+    const NEG_BEFORE_BAOMING = new RegExp(
+      "(?:无需|无须|不需要|不需|不必|不用)[ ]*$"
+    );
+    let hasAffirmativeBaoming = false;
+    {
+      let bi = text.indexOf("报名");
+      while (bi !== -1) {
+        const before = text.slice(Math.max(0, bi - 8), bi);
+        if (!NEG_BEFORE_BAOMING.test(before)) {
+          hasAffirmativeBaoming = true;
+          break;
+        }
+        bi = text.indexOf("报名", bi + 1);
+      }
+    }
+    if (hasAffirmativeBaoming) return "提交报名表";
     // 实在判断不出动作：谨慎名字，带待确认
     return "待确认办理事项";
   }

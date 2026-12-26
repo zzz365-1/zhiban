@@ -1355,6 +1355,56 @@ function isNonMaterialPhrase(s) {
   return false;
 }
 
+// 否定语境前缀：候选开头紧贴这些字时，说明它来自「无需 / 不用 / 不必 …」这类否定句。
+// 【为什么只认开头，不整串找】
+//   真材料名里不会以否定副词开头。全程扫会误伤「放弃申请书」「不迟到承诺书」这类
+//   以否定字样作材料名的情形，所以只做锚定开头判断。
+const NEGATION_LEAD_RE = new RegExp(
+  "^(?:无需|无须|不需要|不需|不必|不用|不得|免于|免)[ ]*"
+);
+
+// 否定句命中判定：在候选「开头」或「紧邻前方」出现否定引导词才算，
+// 并且必须能看出这是一条被否定的提交/携带指令，而不是普通否定。
+// 【为什么不做跨句搜索】
+//   原文「无需提交任何材料，欢迎同学参加」里，候选「欢迎同学参加」前面隔着逗号，
+//   不能因为同一段里有「无需」就一刀切掉整段；否则会把「否定句」后面的
+//   正常列举项（如「无需交纸质版，须交报名表」）里的报名表连带删掉。
+//   做法：只看候选前 12 个字以内、且不与候选之间存在句读标点的那一小段。
+const NEGATION_BEFORE_RE = new RegExp(
+  "(?:无需|无须|不需要|不需|不必|不用|不得|免于|免)[ ]*"
+);
+
+function isNegatedMaterialItem(item, text) {
+  if (!item) return false;
+  // 情形 A：候选本身以否定词开头，如「无需报名」「无需交纸质版」。
+  if (NEGATION_LEAD_RE.test(item)) return true;
+
+  // 情形 B：候选紧邻前方（同一小句内）有否定引导词，
+  // 如「无需提交任何材料」里的「任何材料」。
+  // 只在原文里找到这个候选首次出现的位置，向前回看至多 12 个字，
+  // 遇到句读标点就停，避免跨句误伤。
+  const idx = text.indexOf(item);
+  if (idx === -1) return false;
+  let start = idx;
+  const back = Math.max(0, idx - 12);
+  for (let i = idx - 1; i >= back; i--) {
+    const ch = text[i];
+    if (ch === "，" || ch === "。" || ch === "；" || ch === ";" ||
+        ch === "！" || ch === "？" || ch === LF) {
+      break;
+    }
+    start = i;
+  }
+  const prefix = text.slice(start, idx);
+  if (!NEGATION_BEFORE_RE.test(prefix)) return false;
+
+  // 否定词与候选之间若还夹着「提交 / 携带 / 交 / 提供 / 上传 / 报送」等动作，
+  // 说明这是「无需提交X」结构，X 才该被剔；若只是「无需」后跟普通词，
+  // 例如「无需请假」（候选若是「请假」），仍然判为否定语境下的误抽。
+  // 这里不再细拆，直接按否定语境处理。
+  return true;
+}
+
 /**
  * 清洗单个材料名。
  *
@@ -1372,7 +1422,7 @@ function isNonMaterialPhrase(s) {
  * 如果写成 `[数字]+[量词]?`，会匹配到“一”，把“寸照片”留给用户。
  * 改成 `[数字]+[量词]` 后，“一寸”整体不匹配，原样保留。
  */
-function cleanMaterialItem(s) {
+function cleanMaterialItem(s, sourceText) {
   let t = String(s || "").trim();
   if (!t) return null;
 
@@ -1434,6 +1484,11 @@ function cleanMaterialItem(s) {
   // 出口拦截：说明性说法不是要交的东西。
   // 放在所有清洗之后、返回之前，任何路径进来的候选都会经过这里。
   if (isNonMaterialPhrase(t)) return null;
+
+  // 否定语境拦截：候选以否定副词开头，或紧邻前方同一小句内是否定引导词，
+  // 判为「无需…」「不必…」句式带出来的误抽项。
+  // 只做窄判断，不动真材料名本身。
+  if (isNegatedMaterialItem(t, sourceText || "")) return null;
 
   return t;
 }
@@ -1722,7 +1777,7 @@ function dedupeCandidates(candidates) {
 function extractCarryItems(text) {
   const results = [];
   const CARRY_RE = new RegExp(
-    "(?:携带|自备|需带|须带|请带|另带|带上|带着|带(?!领|来|队|头))[ ]*([^。；;" + LF + "]{2,200})",
+    "(?:携带|自备|需带|须带|请带|另带|带上|带着|带好|带(?!领|来|队|头|好))[ ]*([^。；;" + LF + "]{2,200})",
     "g"
   );
   const SPLIT_RE = new RegExp(
@@ -1734,7 +1789,7 @@ function extractCarryItems(text) {
     const cleaned = stripParentheses(m[1]);
     const parts = cleaned.split(SPLIT_RE);
     for (const p of parts) {
-      const item = cleanMaterialItem(p);
+      const item = cleanMaterialItem(p, text);
       if (item && !results.includes(item)) results.push(item);
     }
   }
@@ -1781,18 +1836,86 @@ function collectVerbListCandidates(text) {
     "(?:交|提交|上交|递交|报送|携带|附上|提供|上传)[ ]*([^。" + LF + ";；]{2,120})",
     "g"
   );
+
+  // 否定引导词。只用来判「这次匹配是不是落在否定句里」，
+  // 与出口的 isNegatedMaterialItem 是两个用途，不合并。
+  const NEG_BEFORE_VERB = new RegExp(
+    "(?:无需|无须|不需要|不需|不必|不用|不得|免于|免)[ ]*$"
+  );
+  // 每个小段自己是否带新的提交/携带类动作。词表与捕获段一致，不加不减。
+  const NEW_ACTION = new RegExp(
+    "(?:交|提交|上交|递交|报送|携带|附上|提供|上传)"
+  );
+  // 段内分隔符（与旧版切项一致）。
+  const SEP = new RegExp("[、,，]|以及|还有|和|及|与", "g");
+
   let m;
   while ((m = re.exec(text)) !== null) {
+    // 【关键】正则里动词在捕获组外，捕获组 m[1] 从动词之后才开始。
+    // 所以「无需」这类否定引导词不在 body 里，而在 m.index 之前的原文里。
+    // 这里按 m.index 往前回看 12 个字、遇到句读就停，判断动词前面
+    // 紧邻处是不是否定引导词。
+    //   无需提交任何材料 → m.index 指向「提」，往前是「…讲座无需」→ 命中
+    //   无需交纸质版     → m.index 指向「交」，往前是「无需」→ 命中
+    //   请提交报名表     → 往前是「请」→ 不命中
+    const beforeStart = Math.max(0, m.index - 12);
+    let before = text.slice(beforeStart, m.index);
+    for (let i = before.length - 1; i >= 0; i--) {
+      const ch = before[i];
+      if (ch === "，" || ch === "。" || ch === "；" || ch === ";" ||
+          ch === "！" || ch === "？" || ch === LF || ch === "、") {
+        before = before.slice(i + 1);
+        break;
+      }
+    }
+    const isNegatedSegment = NEG_BEFORE_VERB.test(before);
+
     const body = stripParentheses(m[1]);
-    const parts = body.split(new RegExp("[、,，]|以及|还有|和|及|与"));
-    for (const p of parts) {
-      // 【标题行不收】
-      // 真实踩过坑：关于提交社会实践总结的通知 这种抬头里也有提交二字，
-      // 整条被拆成一项材料叫 社会实践总结的通知，界面上直接显示出来。
-      // 通知抬头一律跳过，材料只从正文里找。
-      const raw = String(p == null ? "" : p).trim();
+
+    // 【切出每个小段】与旧版切项用同一批分隔符，额外把每一小段在 body 内的
+    // 原始文字留出来，用于判断「这段自己带没带新动作」。
+    const segs = [];
+    {
+      let cursor = 0;
+      let sm;
+      SEP.lastIndex = 0;
+      while ((sm = SEP.exec(body)) !== null) {
+        segs.push(body.slice(cursor, sm.index));
+        cursor = sm.index + sm[0].length;
+      }
+      segs.push(body.slice(cursor));
+    }
+
+    for (let i = 0; i < segs.length; i++) {
+      const raw = String(segs[i] == null ? "" : segs[i]).trim();
+      if (!raw) continue;
+
+      // 【否定语境下的跨段裁切】
+      //   整段否定时（动词前面是 无需/不必…），body 第一段是「被否定的那个
+      //   宾语」（无需提交 [任何材料]），后面跨逗号吞进来的是邀请语或说明句。
+      //   规则：
+      //     第 0 段：整段的主干宾语，丢掉（它就在「无需提交」后面，
+      //              本意是“不用提交它”）。
+      //     第 i>0 段：只有自带新的提交/携带动作时才留下继续清洗
+      //              （如「须交报名表」），否则整段丢弃。
+      //   肯定语境（isNegatedSegment=false）下不做任何裁切，保持旧行为。
+      if (isNegatedSegment) {
+        if (i === 0) continue;
+        if (!NEW_ACTION.test(raw)) continue;
+        // 段内若含否定词，按主干处理，也丢（防御性，正常切不到）
+        if (/(?:无需|无须|不需要|不需|不必|不用|不得|免于)/.test(raw)) {
+          continue;
+        }
+      }
+
+      // 【标题行不收】沿用原有规则
       if (new RegExp("^关于|通知$").test(raw)) continue;
-      const item = cleanMaterialItem(p);
+
+      // 【第二个参数传回整篇原文】
+      //   cleanMaterialItem 出口的 isNegatedMaterialItem 要按原文找候选
+      //   前置 12 字内的否定引导词。传 raw 会让出口看不见「无需」，
+      //   「无需交纸质版」这类主干会漏出来。
+      const item = cleanMaterialItem(raw, text);
       if (item) results.push(item);
     }
   }
@@ -1844,7 +1967,7 @@ function extractMaterials(text) {
     const cleanedList = stripParentheses(listMatch[1]);
     const items = cleanedList
       .split(new RegExp("[、,，和及与]"))
-      .map((s) => cleanMaterialItem(s))
+      .map((s) => cleanMaterialItem(s, text))
       .filter(Boolean);
     for (const item of items) {
       let idx = noParens.indexOf(item);
