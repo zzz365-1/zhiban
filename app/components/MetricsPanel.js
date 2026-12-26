@@ -26,21 +26,21 @@ const METRICS = [
     cmd: "npm run test:round7",
   },
   {
-    value: "23 / 48",
+    value: "24 / 48",
     label: "评测语料全字段正确",
-    note: "24 条开发调试加 24 条独立评测，合计 23 条全对，其中独立组 6 / 24",
+    note: "48 条混合评测集：开发调试组 17 / 24，独立评测组 7 / 24。其中 30 条真实群通知开发集另有口径，见下两卡",
     cmd: "npm run eval",
   },
   {
     value: "30 / 30",
     label: "真实群通知跑通",
-    note: "30 条 OCR 通知均生成事项，属于修复后开发集回归，不等于全字段正确",
+    note: "30 条真实群通知开发集（不同于上面的 48 条混合评测集）：30 条 OCR 通知均生成事项，属于修复后回归，不等于全字段正确",
     cmd: "D6 脱敏回归报告",
   },
   {
     value: "141 / 160",
     label: "真实样本五字段正确",
-    note: "合计准确率 88.1%，全字段含材料完全正确 21 / 30，原文不公开",
+    note: "30 条真实群通知开发集（不同于上面的 48 条混合评测集）：五字段合计准确率 88.1%，全字段含材料完全正确 21 / 30，原文不公开",
     cmd: "真实样本脱敏回归报告",
   },
 ];
@@ -53,7 +53,7 @@ export default function MetricsPanel() {
         <div className="min-w-0">
           <h2 className="text-[14px] font-semibold text-[#0F172A]">真实验证数据</h2>
           <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-            30 / 30 跑通，开发集 21 / 30 全对，独立组 6 / 24
+            48 条混合评测集全字段正确 24 / 48（开发调试组 17 / 24，独立评测组 7 / 24）
           </p>
         </div>
         <button
@@ -84,6 +84,9 @@ export default function MetricsPanel() {
           </div>
           <p className="mt-2 text-[10px] leading-snug text-slate-400">
             以上为本地规则路径实测，模型路径需使用者自备密钥，不在本评测范围内。
+          </p>
+          <p className="mt-1 text-[10px] leading-snug text-slate-400">
+            注：上表含两套不同集合——48 条混合评测集（开发调试 24 + 独立评测 24）与 30 条真实群通知开发集，两组分母不同，不可相加。
           </p>
         </div>
       ) : null}

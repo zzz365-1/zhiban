@@ -121,8 +121,10 @@ async function run() {
     return {
       entered:true,collapsed,
       expanded:toggle.getAttribute('aria-expanded')==='true',
-      values:['85 / 91','68 / 70','132 / 0','23 / 48','30 / 30','141 / 160'].every(v=>body.includes(v)),
-      independent:body.includes('独立组 6 / 24'),
+      // 144 链已按 npm run eval 现场实跑同步到 24 / 48 与独立评测组 7 / 24，
+      // 旧断言 23 / 48 与独立组 6 / 24 属过期口径，不是放宽断言。
+      values:['85 / 91','68 / 70','132 / 0','24 / 48','30 / 30','141 / 160'].every(v=>body.includes(v)),
+      independent:body.includes('独立评测组 7 / 24') && body.includes('开发调试组 17 / 24'),
       boundary:body.includes('实际结果以官方原渠道为准'),
       overflow:document.documentElement.scrollWidth>innerWidth
     };
